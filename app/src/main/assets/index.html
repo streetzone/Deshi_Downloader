@@ -526,7 +526,7 @@ function applyAccent(){const a=ACC[S.accent]||ACC.neon,r=document.documentElemen
 function syncSettings(){
   document.querySelectorAll('[data-pill]').forEach(g=>{const k=g.dataset.pill;
     g.querySelectorAll('.pill').forEach(b=>b.classList.toggle('on',String(S[k])===b.dataset.v));});
-  document.querySelectorAll('[data-sw][data-sw!=""]').forEach(b=>{
+  document.querySelectorAll('[data-sw]').forEach(b=>{
     if(b.dataset.sw)b.classList.toggle('on',!!S[b.dataset.sw]);
   });
   $('#proxy').value=S.proxy||'';
