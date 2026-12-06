@@ -1,217 +1,216 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#05060d">
+<meta name="theme-color" content="#0b0c10">
 <title>Deshi Downloader</title>
 <style>
-:root{--bg:#05060d;--glass:rgba(18,22,38,.66);--glass2:rgba(255,255,255,.05);--line:rgba(255,255,255,.09);
---txt:#eef2ff;--mut:#8f98b8;--acc:#22d3ee;--acc2:#8b5cf6;--glow:rgba(34,211,238,.35);--ok:#22c55e;--err:#ef4444;--r:18px;
---gold:#f59e0b;--gold2:#fde68a;--goldGlow:rgba(245,158,11,.28)}
+:root{
+  --bg:#0b0c10;--card:#12141c;--card2:#181b26;--line:#232736;
+  --txt:#eef2ff;--mut:#8b93ab;--acc:#22d3ee;--acc2:#6366f1;--navbg:rgba(15,17,24,.94);
+  --ok:#22c55e;--err:#ef4444;--r:16px;--gold:#d4af37;--gold2:#f3d98b
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
-body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;overflow-x:hidden;transition:background .3s}
-body.pro-mode{background:#09090b}
-.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(900px 500px at 50% -10%,#10163a 0,var(--bg) 65%);transition:.35s}
-body.pro-mode .bg{background:radial-gradient(900px 520px at 50% -10%,#291d05 0,#09090b 65%)}
-.bg:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:38px 38px;
--webkit-mask-image:radial-gradient(ellipse at 50% 20%,#000 0,transparent 70%);mask-image:radial-gradient(ellipse at 50% 20%,#000 0,transparent 70%)}
-.orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.42;animation:fl 14s ease-in-out infinite alternate}
-.o1{width:280px;height:280px;background:var(--acc);top:-60px;left:-80px}
-.o2{width:300px;height:300px;background:var(--acc2);bottom:60px;right:-120px;animation-delay:-6s}
-body.pro-mode .o1{background:#f59e0b;opacity:.28}
-body.pro-mode .o2{background:#b45309;opacity:.25}
-@keyframes fl{to{transform:translate(40px,60px) scale(1.15)}}
-.wrap{max-width:560px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 115px}
-header{display:flex;align-items:center;gap:12px;margin:6px 0 16px}
-.logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;box-shadow:0 0 26px var(--glow)}
-body.pro-mode .logo{background:linear-gradient(135deg,#f59e0b,#b45309);box-shadow:0 0 26px var(--goldGlow)}
-.logo svg{width:24px;height:24px}
-h1{font-size:21px;margin:0;font-weight:800;letter-spacing:-.2px;background:linear-gradient(90deg,#fff,var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}
-body.pro-mode h1{background:linear-gradient(90deg,#fde68a,#f59e0b);-webkit-background-clip:text;background-clip:text}
-.sub{color:var(--mut);font-size:12.5px;margin-top:2px;font-weight:600}
-.card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:14px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;overflow-x:hidden;transition:background .25s,color .25s}
+body.pro-mode{background:#09090b;--card:#101014;--card2:#161512;--line:#26231a;--txt:#f5f5f4;--mut:#a8a29e}
+.wrap{max-width:560px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 110px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 16px}
+.hleft{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:12px;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;color:var(--acc)}
+body.pro-mode .logo{color:var(--gold);border-color:rgba(212,175,55,.4)}
+.logo svg{width:21px;height:21px}
+h1{font-size:20px;margin:0;font-weight:800;letter-spacing:-.2px;color:var(--txt)}
+.sub{color:var(--mut);font-size:12px;margin-top:2px;font-weight:600}
+.pro-chip{font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(212,175,55,.14);border:1px solid rgba(212,175,55,.4);color:var(--gold2);letter-spacing:.6px;text-transform:uppercase}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:13px}
 svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.clip-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(34,211,238,.12);border:1px solid rgba(34,211,238,.4);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:12.5px}
-.clip-banner span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e0f2fe}
-.field{display:flex;align-items:center;gap:8px;background:var(--glass2);border:1px solid var(--line);border-radius:14px;padding:0 6px 0 12px;transition:.15s}
-.field:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px var(--glow)}
+.clip-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card2);border:1px solid var(--acc);border-radius:13px;padding:10px 12px;margin-bottom:12px;font-size:12.5px}
+.clip-banner span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px}
+.mode-tabs button{border:0;background:none;color:var(--mut);font-size:13.5px;font-weight:700;padding:10px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
+.mode-tabs button.on{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+.field{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:13px;padding:0 6px 0 12px}
+.field:focus-within{border-color:var(--acc)}
 .field .lead{color:var(--acc)}
-.field input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--txt);font-size:15px;padding:14px 0}
-.field input::placeholder{color:#5f6884}
-.ibtn{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:10px;padding:7px 9px;font-size:12px;font-weight:650;color:#d6dbf0;background:var(--glass2);cursor:pointer;flex:none}
-.ibtn:active{transform:scale(.95)}
-.ibtn.danger{background:rgba(239,68,68,.2);border-color:var(--err);color:#fecaca}
-.btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;border:0;border-radius:15px;padding:14px;font-size:15.5px;font-weight:750;color:#fff;cursor:pointer;margin-top:12px;
-background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 8px 28px var(--glow);transition:.15s}
+.field input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--txt);font-size:14.5px;padding:13px 0}
+.field input::placeholder{color:var(--mut)}
+.ibtn{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12px;font-weight:650;color:var(--txt);background:var(--card2);cursor:pointer;flex:none}
+.ibtn:active{transform:scale(.96)}
+.ibtn.danger{background:rgba(239,68,68,.18);border-color:var(--err);color:#fecaca}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:13px;padding:13.5px;font-size:15px;font-weight:750;color:#fff;cursor:pointer;margin-top:11px;
+background:linear-gradient(135deg,var(--acc),var(--acc2));transition:.15s}
 .btn:active{transform:scale(.98)}
 .btn:disabled{opacity:.55;transform:none}
-.btn.ghost{background:var(--glass2);box-shadow:none;border:1px solid var(--line);color:var(--txt)}
-.btn.gold{background:linear-gradient(135deg,#fde68a,#f59e0b);color:#09090b;box-shadow:0 8px 24px var(--goldGlow)}
+.btn.ghost{background:var(--card2);border:1px solid var(--line);color:var(--txt)}
+.btn.gold{background:linear-gradient(135deg,#e5c158,#b88c24);color:#09090b}
 .btn.small{padding:10px;font-size:13.5px;margin-top:0}
-.spin{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;display:none}
+.spin{width:17px;height:17px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;display:none}
 .busy .spin{display:block}.busy svg.i{display:none}
 @keyframes sp{to{transform:rotate(360deg)}}
 .hide{display:none!important}
-.screen{display:none}.screen.on{display:block;animation:in .3s ease}
-@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.player{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:16/9;box-shadow:0 0 0 1px var(--line)}
+.screen{display:none}.screen.on{display:block;animation:in .22s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.player{position:relative;border-radius:13px;overflow:hidden;background:#000;aspect-ratio:16/9;border:1px solid var(--line)}
 .player video{width:100%;height:100%;display:block;background:#000;object-fit:contain}
 .pvnote{font-size:12px;color:var(--mut);margin-top:8px}
-.title{font-size:16px;font-weight:700;line-height:1.35;margin:12px 0 8px;word-break:break-word}
+.title{font-size:15.5px;font-weight:700;line-height:1.35;margin:11px 0 8px;word-break:break-word}
 .meta{display:flex;flex-wrap:wrap;gap:6px}
-.tag{font-size:11.5px;color:#c3cae6;background:var(--glass2);border:1px solid var(--line);padding:4px 9px;border-radius:999px}
-.dup-warn{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.4);color:#fde68a;font-size:12px}
-.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--glass2);border:1px solid var(--line);border-radius:14px;padding:4px;margin:14px 0 10px;gap:4px}
-.seg button{border:0;background:none;color:var(--mut);font-weight:700;font-size:14px;padding:10px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
-.seg button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;box-shadow:0 0 18px var(--glow)}
-.lbl{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.9px;margin:12px 2px 8px}
-.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
-.chip{background:var(--glass2);border:1px solid var(--line);border-radius:13px;padding:10px 6px;text-align:center;cursor:pointer;color:var(--txt);transition:.15s}
-.chip b{display:block;font-size:13.5px}
-.chip span{display:block;font-size:11px;color:var(--mut);margin-top:2px}
-.chip.on{border-color:var(--acc);background:rgba(255,255,255,.09);box-shadow:0 0 0 1px var(--acc) inset,0 0 16px var(--glow)}
-.summary{font-size:13.5px;font-weight:700;color:var(--txt);text-align:center;margin-top:10px}
-/* job queue items */
-.jitem{padding:11px 0;border-bottom:1px solid var(--line)}
-.jitem:last-child{border:0;padding-bottom:0}
+.tag{font-size:11.5px;color:var(--mut);background:var(--card2);border:1px solid var(--line);padding:4px 9px;border-radius:999px}
+.dup-warn{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(212,175,55,.12);border:1px solid rgba(212,175,55,.4);color:var(--gold2);font-size:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:4px;margin:13px 0 10px;gap:4px}
+.seg button{border:0;background:none;color:var(--mut);font-weight:700;font-size:13.5px;padding:9px;border-radius:9px;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
+.seg button.on{background:var(--acc);color:#04121a}
+.lbl{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.9px;margin:12px 2px 7px;font-weight:700}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:7px}
+.chip{background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:9px 6px;text-align:center;cursor:pointer;color:var(--txt)}
+.chip b{display:block;font-size:13px}.chip span{display:block;font-size:11px;color:var(--mut);margin-top:2px}
+.chip.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.summary{font-size:13px;font-weight:700;color:var(--txt);text-align:center;margin-top:10px}
+/* jobs */
+.jitem{padding:11px 0;border-bottom:1px solid var(--line)}.jitem:last-child{border:0;padding-bottom:0}
 .jtop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .jtitle{font-size:13.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
-.jpct{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--acc)}
-.bar{height:9px;background:var(--glass2);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:99px;transition:width .35s ease}
+.jpct{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--acc)}
+.bar{height:8px;background:var(--card2);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0;background:var(--acc);border-radius:99px;transition:width .35s ease}
 .bar.indet i{width:35%!important;animation:ind 1.1s ease-in-out infinite}
 @keyframes ind{0%{margin-left:-35%}100%{margin-left:100%}}
 .pstat{display:flex;justify-content:space-between;color:var(--mut);font-size:11.5px;margin-top:6px;gap:8px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.err{color:#fecaca;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);padding:12px;border-radius:14px;font-size:13.5px;word-break:break-word;margin-bottom:14px}
-.err .hint{margin-top:8px;color:#fde68a;font-size:13px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.err{color:#fecaca;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);padding:12px;border-radius:13px;font-size:13px;word-break:break-word;margin-bottom:13px}
+.err .hint{margin-top:6px;color:#fde68a;font-size:12.5px}
 /* library & folders */
-.hi{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
-.hi:last-child{border:0}
-.thumb{width:74px;height:48px;border-radius:10px;background:#11172a;border:1px solid var(--line);overflow:hidden;flex:none;display:grid;place-items:center;color:var(--acc);position:relative;cursor:pointer}
+.hi{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.hi:last-child{border:0}
+.thumb{width:72px;height:46px;border-radius:9px;background:var(--card2);border:1px solid var(--line);overflow:hidden;flex:none;display:grid;place-items:center;color:var(--acc);position:relative;cursor:pointer}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.thumb .pbadge{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.28);color:#fff}
+.thumb .pbadge{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.3);color:#fff}
 .hm{flex:1;min-width:0;cursor:pointer}
 .hn{font-size:13.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hs{font-size:11.5px;color:var(--mut);margin-top:3px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.fbadge{font-size:10.5px;padding:2px 7px;border-radius:999px;background:rgba(34,211,238,.12);border:1px solid rgba(34,211,238,.3);color:var(--acc)}
+.fbadge{font-size:10.5px;padding:2px 7px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--acc)}
 .acts{display:flex;gap:5px;flex:none}
-.empty{text-align:center;color:var(--mut);padding:26px 10px;font-size:14px}
-.fgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
-.fcard{background:var(--glass2);border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;transition:.15s}
-.fcard.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
-.fcard .fn{font-weight:700;font-size:14px;display:flex;align-items:center;gap:7px;margin-bottom:4px}
-.fcard .fc{font-size:12px;color:var(--mut)}
-/* Pro black & gold */
-.pro-hero{background:linear-gradient(145deg,#18140c,#0c0a07);border:1px solid rgba(245,158,11,.45);border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:0 12px 34px rgba(0,0,0,.6),0 0 24px var(--goldGlow)}
-.pro-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#09090b}
-.pro-hero h2{margin:10px 0 4px;font-size:19px;background:linear-gradient(90deg,#fef3c7,#f59e0b);-webkit-background-clip:text;background-clip:text;color:transparent}
-.pro-hero p{margin:0;font-size:12.5px;color:#d6c7a5;line-height:1.45}
-.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-.stat-box{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);border-radius:12px;padding:9px;text-align:center}
-.stat-box b{display:block;font-size:16px;color:#fde68a}
-.stat-box span{display:block;font-size:11px;color:#b8ab8c;margin-top:2px}
-.pro-box{background:rgba(20,17,11,.88);border:1px solid rgba(245,158,11,.28);border-radius:16px;padding:14px;margin-bottom:12px}
-.pro-box h3{margin:0 0 6px;font-size:15px;color:#fef3c7;display:flex;align-items:center;gap:8px}
-.pro-box .subp{font-size:12px;color:#b8ab8c;margin-bottom:10px}
-.pl-list{max-height:240px;overflow-y:auto;margin:10px 0;border:1px solid rgba(245,158,11,.2);border-radius:12px;padding:6px}
-.pl-item{display:flex;align-items:center;gap:9px;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}
-.pl-item:last-child{border:0}
-.pl-item input{width:18px;height:18px;accent-color:#f59e0b;flex:none}
-.pl-item span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sitem{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:12.5px}
-.sitem:last-child{border:0}
-/* settings */
-.sec{font-size:11.5px;letter-spacing:.9px;text-transform:uppercase;color:var(--mut);margin:20px 4px 8px}
-.row2{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line)}
-.row2:last-child{border:0}
-.row2 .t{font-size:14.5px;font-weight:650}.row2 .d{font-size:12px;color:var(--mut);margin-top:2px}
-.sw{width:48px;height:28px;border-radius:99px;background:#2a3150;position:relative;flex:none;transition:.2s;border:0;cursor:pointer}
-.sw:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
-.sw.on{background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 0 14px var(--glow)}
-.sw.on:after{left:23px}
-.blk{padding:12px 2px;border-bottom:1px solid var(--line)}
-.blk:last-child{border:0}
-.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
-.pill{border:1px solid var(--line);background:var(--glass2);color:var(--txt);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:650;display:flex;align-items:center;gap:6px;cursor:pointer}
-.pill.on{border-color:var(--acc);background:rgba(255,255,255,.1);box-shadow:0 0 0 1px var(--acc) inset}
-.pill i{width:12px;height:12px;border-radius:50%;display:inline-block}
-textarea,.inp,select.inp{width:100%;background:var(--glass2);border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:11px 12px;font-size:14px;outline:0;font-family:inherit}
-select.inp option{background:#121626;color:#eef2ff}
-textarea{min-height:84px;resize:vertical;margin-top:8px}
-.inp{margin-top:8px}
-.inp:focus,textarea:focus{border-color:var(--acc)}
-.upd{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--glass2);color:var(--txt);border-radius:999px;padding:10px 20px;font-size:14px;font-weight:700;cursor:pointer}
-.upd.hot{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;color:#fff;box-shadow:0 0 18px var(--glow)}
+.empty{text-align:center;color:var(--mut);padding:24px 10px;font-size:13.5px}
+.fgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:10px}
+.fcard{background:var(--card2);border:1px solid var(--line);border-radius:13px;padding:11px;cursor:pointer}
+.fcard.on{border-color:var(--acc)}
+.fcard .fn{font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:7px;margin-bottom:3px}
+.fcard .fc{font-size:11.5px;color:var(--mut)}
+/* Pro Dashboard (Refined Matte Black & Gold) */
+.pro-dash{background:#101014;border:1px solid #26231a;border-radius:18px;padding:16px;margin-bottom:13px;text-align:center}
+.pro-dash .ptag{font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold);font-weight:700}
+.pro-dash h2{margin:4px 0 12px;font-size:17px;color:var(--gold2);letter-spacing:.4px}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat-box{background:#161512;border:1px solid #2a261b;border-radius:12px;padding:10px 6px}
+.stat-box b{display:block;font-size:15.5px;color:var(--gold2)}
+.stat-box span{display:block;font-size:11px;color:#9ca3af;margin-top:2px}
+.qtoggles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:13px}
+.qpill{border:1px solid #26231a;background:#101014;color:#d6d3d1;border-radius:999px;padding:9px 8px;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer}
+.qpill.on{border-color:var(--gold);background:#1b1810;color:var(--gold2)}
+.pro-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px}
+.ptile{background:#101014;border:1px solid #26231a;border-radius:15px;padding:16px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;cursor:pointer;text-align:center;transition:.15s}
+.ptile:active{transform:scale(.96);border-color:var(--gold)}
+.ptile svg.i{width:24px;height:24px;color:var(--gold)}
+.ptile span{font-size:12px;font-weight:650;color:#e7e5e4}
+/* Settings */
+.sec{font-size:11px;letter-spacing:.9px;text-transform:uppercase;color:var(--mut);margin:18px 4px 7px;font-weight:700}
+.row2{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 2px;border-bottom:1px solid var(--line)}.row2:last-child{border:0}
+.row2 .t{font-size:14px;font-weight:650}.row2 .d{font-size:11.5px;color:var(--mut);margin-top:2px}
+.sw{width:46px;height:26px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:.2s;border:0;cursor:pointer}
+.sw:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:var(--acc)}.sw.on:after{left:23px}
+.blk{padding:11px 2px;border-bottom:1px solid var(--line)}.blk:last-child{border:0}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pill{border:1px solid var(--line);background:var(--card2);color:var(--txt);border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:650;display:flex;align-items:center;gap:6px;cursor:pointer}
+.pill.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.pill i{width:11px;height:11px;border-radius:50%;display:inline-block}
+textarea,.inp,select.inp{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:11px;color:var(--txt);padding:10px 12px;font-size:13.5px;outline:0;font-family:inherit}
+select.inp option{background:var(--card);color:var(--txt)}
+textarea{min-height:82px;resize:vertical;margin-top:8px}
+.inp{margin-top:8px}.inp:focus,textarea:focus{border-color:var(--acc)}
+.upd{display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:var(--card2);color:var(--txt);border-radius:999px;padding:10px 16px;font-size:13px;font-weight:700;cursor:pointer}
+.upd.hot{border-color:var(--acc);color:var(--acc)}
 .upd:disabled{opacity:.6}
-/* modal */
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(8px);z-index:50;display:grid;place-items:center;padding:18px}
-.mbox{width:min(100%,420px);background:#101526;border:1px solid var(--line);border-radius:20px;padding:16px}
-.mbox h3{margin:0 0 12px;font-size:16px}
-/* 5-tab MX-style bottom nav */
-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));width:min(96%,480px);display:grid;grid-template-columns:repeat(5,1fr);
-background:rgba(12,16,30,.92);border:1px solid var(--line);border-radius:22px;padding:5px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 10px 40px rgba(0,0,0,.6),0 0 24px var(--glow);z-index:20}
-body.pro-mode nav{background:rgba(14,12,8,.95);border-color:rgba(245,158,11,.35);box-shadow:0 10px 40px rgba(0,0,0,.75),0 0 22px var(--goldGlow)}
+/* Bottom Sheet Modals */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.mbox{width:min(100%,520px);max-height:86vh;overflow-y:auto;background:var(--card);border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px 16px max(22px,env(safe-area-inset-bottom))}
+.mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.mhead h3{margin:0;font-size:16px}
+.pl-list{max-height:220px;overflow-y:auto;margin:10px 0;border:1px solid var(--line);border-radius:11px;padding:6px}
+.pl-item{display:flex;align-items:center;gap:9px;padding:8px 6px;border-bottom:1px solid var(--line);font-size:13px}.pl-item:last-child{border:0}
+.pl-item input{width:17px;height:17px;accent-color:var(--gold);flex:none}
+.pl-item span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sitem{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12.5px}.sitem:last-child{border:0}
+/* 5-tab bottom nav */
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));width:min(95%,470px);display:grid;grid-template-columns:repeat(5,1fr);
+background:var(--navbg);border:1px solid var(--line);border-radius:22px;padding:5px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);z-index:20}
+body.pro-mode nav{background:rgba(12,11,9,.96);border-color:#2a261b}
 nav button{border:0;background:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:700;padding:8px 2px;border-radius:16px;position:relative;cursor:pointer}
-nav button.on{color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2))}
-nav button.pro-tab.on{color:#09090b;background:linear-gradient(135deg,#fde68a,#f59e0b)}
-.ndot{position:absolute;top:6px;right:18%;width:7px;height:7px;border-radius:50%;background:#f59e0b;box-shadow:0 0 8px #f59e0b}
-.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#1c2340;border:1px solid var(--line);padding:11px 16px;border-radius:14px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90%;text-align:center}
+nav button.on{color:var(--txt);background:var(--card2)}
+nav button.pro-tab.on{color:var(--gold2);background:#1b1810}
+.ndot{position:absolute;top:6px;right:18%;width:7px;height:7px;border-radius:50%;background:var(--gold)}
+.toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);color:var(--txt);padding:10px 16px;border-radius:12px;font-size:13.5px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:90%;text-align:center}
 .toast.show{opacity:1}
 </style></head><body>
-<div class="bg"><div class="orb o1"></div><div class="orb o2"></div></div>
 <div class="wrap">
 
 <header>
-  <div class="logo"><svg class="i" style="stroke:#fff" viewBox="0 0 24 24" data-ic="download"></svg></div>
-  <div><h1>Deshi Downloader</h1><div class="sub">Created by Sudip</div></div>
+  <div class="hleft">
+    <div class="logo"><svg class="i" viewBox="0 0 24 24" data-ic="download"></svg></div>
+    <div><h1>Deshi Downloader</h1><div class="sub">Created by Sudip</div></div>
+  </div>
+  <span class="pro-chip hide" id="proHeaderBadge">Pro</span>
 </header>
 
 <!-- ============ 1. DOWNLOAD ============ -->
 <div class="screen on" id="s_home">
-<div class="clip-banner hide" id="clipBanner">
-  <span id="clipText"></span>
-  <button class="ibtn" id="clipGo" type="button" style="background:var(--acc);color:#04121a;border:0">Analyze</button>
-  <button class="ibtn" id="clipDismiss" type="button"><span data-ic="x"></span></button>
-</div>
-
-<section class="card">
-  <div class="field">
-    <span class="lead" data-ic="link"></span>
-    <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a video link (even while downloading)">
-    <button class="ibtn" id="pasteBtn" type="button"><span data-ic="clipboard"></span>Paste</button>
-    <button class="ibtn hide" id="clearBtn" type="button" aria-label="Clear"><span data-ic="x"></span></button>
+  <div class="clip-banner hide" id="clipBanner">
+    <span id="clipText"></span>
+    <button class="ibtn" id="clipGo" type="button" style="background:var(--acc);color:#04121a;border:0">Analyze</button>
+    <button class="ibtn" id="clipDismiss" type="button"><span data-ic="x"></span></button>
   </div>
-  <button class="btn" id="analyzeBtn" type="button"><span class="spin"></span><span data-ic="search"></span><span class="lab">Analyze link</span></button>
-</section>
 
-<div id="errBox" class="err hide"></div>
-
-<section class="card hide" id="result">
-  <div class="player"><video id="player" controls playsinline preload="metadata"></video></div>
-  <div class="pvnote" id="pvnote"></div>
-  <div class="title" id="title"></div>
-  <div class="meta" id="meta"></div>
-  <div class="dup-warn hide" id="dupWarn">Already in your Library—you can still download again if needed.</div>
-  <div class="seg">
-    <button id="mVideo" class="on" type="button"><span data-ic="film"></span>Video (MP4)</button>
-    <button id="mAudio" type="button"><span data-ic="music"></span>Audio (MP3)</button>
+  <div class="mode-tabs">
+    <button class="on" id="tabPaste" type="button"><span data-ic="link"></span>Paste Link</button>
+    <button id="tabBrowser" type="button"><span data-ic="globe"></span>Browser / Search</button>
   </div>
-  <div class="lbl" id="qlbl">Quality</div>
-  <div class="chips" id="chips"></div>
-  <div class="lbl">Save to</div>
-  <select class="inp" id="dlFolder" style="margin-top:0"></select>
-  <button class="btn" id="dlBtn" type="button"><span class="spin"></span><span data-ic="download"></span><span class="lab">Add to Download Queue</span></button>
-  <div class="summary" id="summary"></div>
-</section>
 
-<section class="card hide" id="jobsCard">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-    <b style="font-size:15px">Download Queue</b>
-    <span class="tag" id="jobsCount">0</span>
-  </div>
-  <div id="jobsList"></div>
-</section>
+  <section class="card">
+    <div class="field">
+      <span class="lead" data-ic="link"></span>
+      <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste link (even while downloading)">
+      <button class="ibtn" id="pasteBtn" type="button"><span data-ic="clipboard"></span>Paste</button>
+      <button class="ibtn hide" id="clearBtn" type="button" aria-label="Clear"><span data-ic="x"></span></button>
+    </div>
+    <button class="btn" id="analyzeBtn" type="button"><span class="spin"></span><span data-ic="search"></span><span class="lab">Analyze link</span></button>
+  </section>
+
+  <div id="errBox" class="err hide"></div>
+
+  <section class="card hide" id="result">
+    <div class="player"><video id="player" controls playsinline preload="metadata"></video></div>
+    <div class="pvnote" id="pvnote"></div>
+    <div class="title" id="title"></div>
+    <div class="meta" id="meta"></div>
+    <div class="dup-warn hide" id="dupWarn">Already in your Library—you can still download again if needed.</div>
+    <div class="seg">
+      <button id="mVideo" class="on" type="button"><span data-ic="film"></span>Video (MP4)</button>
+      <button id="mAudio" type="button"><span data-ic="music"></span>Audio (MP3)</button>
+    </div>
+    <div class="lbl" id="qlbl">Quality</div>
+    <div class="chips" id="chips"></div>
+    <div class="lbl">Save to</div>
+    <select class="inp" id="dlFolder" style="margin-top:0"></select>
+    <button class="btn" id="dlBtn" type="button"><span class="spin"></span><span data-ic="download"></span><span class="lab">Add to Download Queue</span></button>
+    <div class="summary" id="summary"></div>
+  </section>
+
+  <section class="card hide" id="jobsCard">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+      <b style="font-size:14.5px">Download Queue</b>
+      <span class="tag" id="jobsCount">0</span>
+    </div>
+    <div id="jobsList"></div>
+  </section>
 </div>
 
 <!-- ============ 2. LIBRARY ============ -->
@@ -234,7 +233,7 @@ nav button.pro-tab.on{color:#09090b;background:linear-gradient(135deg,#fde68a,#f
     <div class="lbl" style="margin-top:0">Create new folder</div>
     <div style="display:flex;gap:8px;align-items:center">
       <input class="inp" id="newFolderName" type="text" placeholder="e.g. Movies, Reels, Music" style="margin-top:0;flex:1">
-      <button class="ibtn" id="createFolderBtn" type="button" style="padding:11px 14px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border:0">Add</button>
+      <button class="ibtn" id="createFolderBtn" type="button" style="padding:10px 14px;background:var(--acc);color:#04121a;border:0">Add</button>
     </div>
     <div class="fgrid" id="folderGrid"></div>
   </section>
@@ -248,152 +247,66 @@ nav button.pro-tab.on{color:#09090b;background:linear-gradient(135deg,#fde68a,#f
   </section>
 </div>
 
-<!-- ============ 4. PRO (BLACK & GOLD) ============ -->
+<!-- ============ 4. PRO (CLEAN BLACK & GOLD DASHBOARD) ============ -->
 <div class="screen" id="s_pro">
-  <div class="pro-hero">
-    <span class="pro-badge"><span data-ic="crown"></span>Deshi Pro</span>
-    <h2>Black &amp; Gold Power Suite</h2>
-    <p>All Pro tools—Bulk Queue, Playlist Picker, Speed Limit, Private Vault &amp; Wi-Fi Schedule—are active.</p>
+  <div class="pro-dash">
+    <div class="ptag">Power Suite</div>
+    <h2>BLACK &amp; GOLD PRO</h2>
     <div class="stats-grid">
       <div class="stat-box"><b id="stFiles">0</b><span>Files</span></div>
-      <div class="stat-box"><b id="stSize">0 MB</b><span>Downloaded</span></div>
+      <div class="stat-box"><b id="stSize">0 B</b><span>Downloaded</span></div>
       <div class="stat-box"><b id="stSplit">0 / 0</b><span>Video / MP3</span></div>
     </div>
   </div>
 
-  <!-- Private Vault -->
-  <div class="pro-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-      <h3 style="margin:0"><span data-ic="lock"></span>Private Vault</h3>
-      <span class="tag" id="vaultCountTag" style="border-color:rgba(245,158,11,.4);color:#fde68a">Locked</span>
-    </div>
-    <div class="subp">Hidden from your phone gallery. Protected by PIN &amp; Fingerprint.</div>
-
-    <div id="vaultSetup" class="hide">
-      <input class="inp" id="vNewPin" type="password" inputmode="numeric" maxlength="8" placeholder="Set a 4+ digit Vault PIN" style="margin-top:0">
-      <button class="btn gold small" id="vSetPinBtn" type="button" style="margin-top:10px">Create Vault PIN</button>
-    </div>
-
-    <div id="vaultLockBox" class="hide">
-      <div style="display:flex;gap:8px;align-items:center">
-        <input class="inp" id="vPinInp" type="password" inputmode="numeric" maxlength="8" placeholder="Enter Vault PIN" style="margin-top:0;flex:1">
-        <button class="ibtn" id="vUnlockBtn" type="button" style="border-color:rgba(245,158,11,.5);color:#fde68a;padding:11px 14px">Unlock</button>
-        <button class="ibtn hide" id="vBioBtn" type="button" style="border-color:rgba(245,158,11,.5);color:#fde68a;padding:11px 12px"><span data-ic="finger"></span></button>
-      </div>
-    </div>
-
-    <div id="vaultBody" class="hide">
-      <div style="display:flex;gap:8px;margin-bottom:8px">
-        <button class="ibtn" id="vLockNowBtn" type="button">Lock Vault</button>
-        <button class="ibtn" id="vChangePinBtn" type="button">Change PIN</button>
-      </div>
-      <div id="vList"></div>
-      <div class="empty hide" id="vEmpty" style="padding:16px 0">Vault is empty. Save downloads to Vault or move files from Library.</div>
-    </div>
+  <div class="qtoggles">
+    <button class="qpill" id="qIncognito" type="button"><span data-ic="eyeoff"></span>Incognito</button>
+    <button class="qpill" id="qSponsor" type="button"><span data-ic="shield"></span>SponsorBlock</button>
+    <button class="qpill" id="qSpeed" type="button"><span data-ic="gauge"></span><span id="qSpeedLbl">Speed Cap</span></button>
   </div>
 
-  <!-- Night & Wi-Fi Schedule -->
-  <div class="pro-box">
-    <h3><span data-ic="clock"></span>Night &amp; Wi-Fi Schedule</h3>
-    <div class="subp">Schedule downloads to start automatically later (e.g. overnight on Wi-Fi).</div>
-    <textarea id="schUrls" placeholder="Paste 1 or more links (one per line)"></textarea>
-    <div class="row" style="margin-top:8px">
-      <select class="inp" id="schDelay" style="margin-top:0">
-        <option value="30">In 30 minutes</option>
-        <option value="60" selected>In 1 hour</option>
-        <option value="120">In 2 hours</option>
-        <option value="240">In 4 hours</option>
-        <option value="480">In 8 hours (Night)</option>
-      </select>
-      <select class="inp" id="schMode" style="margin-top:0">
-        <option value="video">Video (MP4)</option>
-        <option value="audio">Audio (MP3)</option>
-      </select>
-    </div>
-    <div class="row2" style="padding:10px 0 4px;border:0">
-      <div><div class="t" style="font-size:13.5px">Wi-Fi only</div></div>
-      <button class="sw on" id="schWifiSw" type="button"></button>
-    </div>
-    <div class="row2" style="padding:4px 0 8px;border:0">
-      <div><div class="t" style="font-size:13.5px">Save directly to Private Vault</div></div>
-      <button class="sw" id="schVaultSw" type="button"></button>
-    </div>
-    <button class="btn gold small" id="schAddBtn" type="button"><span data-ic="clock"></span>Schedule Download</button>
-    <div id="schList" style="margin-top:10px"></div>
-  </div>
-
-  <!-- Bulk Download Queue -->
-  <div class="pro-box">
-    <h3><span data-ic="layers"></span>Bulk Download Queue</h3>
-    <div class="subp">Paste multiple links (one per line) and queue up to 3 concurrent downloads.</div>
-    <textarea id="bulkUrls" placeholder="https://...&#10;https://..."></textarea>
-    <div class="row" style="margin-top:8px">
-      <select class="inp" id="bulkMode" style="margin-top:0">
-        <option value="video">Video (MP4)</option>
-        <option value="audio">Audio (MP3)</option>
-      </select>
-      <select class="inp" id="bulkQual" style="margin-top:0">
-        <option value="">Best Quality</option>
-        <option value="1080">1080p</option>
-        <option value="720">720p</option>
-        <option value="480">480p</option>
-      </select>
-    </div>
-    <button class="btn gold small" id="bulkGo" type="button" style="margin-top:10px"><span data-ic="download"></span>Start Bulk Queue</button>
-  </div>
-
-  <!-- Playlist Picker -->
-  <div class="pro-box">
-    <h3><span data-ic="list"></span>Playlist Picker</h3>
-    <div class="subp">Load a playlist and tick the exact videos you want to download.</div>
-    <div style="display:flex;gap:8px">
-      <input class="inp" id="plUrl" type="url" placeholder="Paste playlist URL" style="margin-top:0;flex:1">
-      <button class="ibtn" id="plLoadBtn" type="button" style="border-color:rgba(245,158,11,.5);color:#fde68a">Load</button>
-    </div>
-    <div id="plBox" class="hide">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
-        <b id="plTitle" style="font-size:13px;color:#fde68a">Playlist</b>
-        <div style="display:flex;gap:6px">
-          <button class="ibtn" id="plAll" type="button">All</button>
-          <button class="ibtn" id="plNone" type="button">None</button>
-        </div>
-      </div>
-      <div class="pl-list" id="plList"></div>
-      <button class="btn gold small" id="plDlBtn" type="button"><span data-ic="download"></span>Download Selected</button>
-    </div>
-  </div>
-
-  <!-- Speed Limit & Auto-Retry -->
-  <div class="pro-box">
-    <h3><span data-ic="gauge"></span>Speed Limit &amp; Auto-Retry</h3>
-    <div class="lbl" style="margin-top:6px">Max Download Speed</div>
-    <div class="pills" data-pill="limit">
-      <button class="pill" data-v="">Unlimited</button>
-      <button class="pill" data-v="500K">500 KB/s</button>
-      <button class="pill" data-v="1M">1 MB/s</button>
-      <button class="pill" data-v="2M">2 MB/s</button>
-      <button class="pill" data-v="5M">5 MB/s</button>
-    </div>
-    <div class="lbl">Auto-Retry on Failure</div>
-    <div class="pills" data-pill="retries">
-      <button class="pill" data-v="0">Off</button>
-      <button class="pill" data-v="1">1x</button>
-      <button class="pill" data-v="2">2x</button>
-      <button class="pill" data-v="3">3x</button>
-    </div>
+  <div class="pro-grid">
+    <div class="ptile" id="tileVault"><span data-ic="lock"></span><span>Private Vault</span></div>
+    <div class="ptile" id="tileSchedule"><span data-ic="clock"></span><span>Wi-Fi Schedule</span></div>
+    <div class="ptile" id="tileBulk"><span data-ic="layers"></span><span>Bulk Queue</span></div>
+    <div class="ptile" id="tilePlaylist"><span data-ic="list"></span><span>Playlist Picker</span></div>
+    <div class="ptile" id="tileCookies"><span data-ic="key"></span><span>Auto-Cookies</span></div>
+    <div class="ptile" id="tileBackup"><span data-ic="cloud"></span><span>Backup &amp; Sync</span></div>
   </div>
 </div>
 
 <!-- ============ 5. SETTINGS ============ -->
 <div class="screen" id="s_settings">
+  <div class="sec">Appearance &amp; Themes</div>
+  <section class="card">
+    <div class="blk"><div class="t" style="font-weight:650;font-size:14px">App Theme</div>
+      <div class="pills" data-pill="theme">
+        <button class="pill" data-v="obsidian"><i style="background:#0b0c10;border:1px solid #444"></i>Obsidian</button>
+        <button class="pill" data-v="amoled"><i style="background:#000;border:1px solid #555"></i>AMOLED</button>
+        <button class="pill" data-v="light"><i style="background:#f3f5fa;border:1px solid #cbd5e1"></i>Light</button>
+        <button class="pill" data-v="gold"><i style="background:#d4af37"></i>Black &amp; Gold</button>
+        <button class="pill" data-v="ocean"><i style="background:#0c2d48"></i>Ocean</button>
+        <button class="pill" data-v="crimson"><i style="background:#4c0519"></i>Crimson</button>
+      </div></div>
+    <div class="blk"><div class="t" style="font-weight:650;font-size:14px">Accent Override</div>
+      <div class="pills" data-pill="accent">
+        <button class="pill" data-v="auto">Theme Default</button>
+        <button class="pill" data-v="cyan"><i style="background:#22d3ee"></i>Cyan</button>
+        <button class="pill" data-v="gold"><i style="background:#d4af37"></i>Gold</button>
+        <button class="pill" data-v="emerald"><i style="background:#10b981"></i>Emerald</button>
+        <button class="pill" data-v="violet"><i style="background:#8b5cf6"></i>Violet</button>
+        <button class="pill" data-v="rose"><i style="background:#f43f5e"></i>Rose</button>
+      </div></div>
+  </section>
+
   <div class="sec">Player &amp; Downloads</div>
   <section class="card">
     <div class="row2"><div><div class="t">MX-style native player</div><div class="d">Media3 player with vector HUD, PiP &amp; background audio</div></div><button class="sw" data-sw="mxPlayer" type="button"></button></div>
-    <div class="blk"><div class="t" style="font-weight:650;font-size:14.5px">Default format</div>
+    <div class="blk"><div class="t" style="font-weight:650;font-size:14px">Default format</div>
       <div class="pills" data-pill="mode"><button class="pill" data-v="video">Video</button><button class="pill" data-v="audio">Audio MP3</button></div></div>
-    <div class="blk"><div class="t" style="font-weight:650;font-size:14.5px">Default video quality</div>
+    <div class="blk"><div class="t" style="font-weight:650;font-size:14px">Default video quality</div>
       <div class="pills" data-pill="quality"><button class="pill" data-v="best">Best</button><button class="pill" data-v="1080">1080p</button><button class="pill" data-v="720">720p</button><button class="pill" data-v="480">480p</button><button class="pill" data-v="worst">Lowest</button></div></div>
-    <div class="blk"><div class="t" style="font-weight:650;font-size:14.5px">Default MP3 quality</div>
+    <div class="blk"><div class="t" style="font-weight:650;font-size:14px">Default MP3 quality</div>
       <div class="pills" data-pill="abr"><button class="pill" data-v="320">320</button><button class="pill" data-v="192">192</button><button class="pill" data-v="128">128</button></div></div>
     <div class="row2"><div><div class="t">One-tap download</div><div class="d">Start downloading right after analyzing</div></div><button class="sw" data-sw="auto" type="button"></button></div>
     <div class="row2"><div><div class="t">Auto-paste on open</div><div class="d">Fill the link from your clipboard</div></div><button class="sw" data-sw="paste" type="button"></button></div>
@@ -405,68 +318,143 @@ nav button.pro-tab.on{color:#09090b;background:linear-gradient(135deg,#fde68a,#f
   <div class="sec">Network</div>
   <section class="card">
     <div class="row2"><div><div class="t">Smart DNS (Encrypted DoH)</div><div class="d">Bypass ISP DNS blocks via Cloudflare/Google DoH</div></div><button class="sw" data-sw="smartDns" type="button"></button></div>
-    <div class="blk"><div class="t" style="font-weight:650;font-size:14.5px">Custom Proxy</div>
-      <div class="d" style="font-size:12px;color:var(--mut);margin-top:2px">Overrides Smart DNS if set. Example: http://host:port</div>
-      <input class="inp" id="proxy" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Leave empty for none"></div>
-    <div class="blk"><div class="t" style="font-weight:650;font-size:14.5px">Cookies</div>
-      <div class="d" style="font-size:12px;color:var(--mut);margin-top:2px">For login or age-check videos. Paste cookies.txt (Netscape format).</div>
+    <div class="blk"><div class="t" style="font-weight:650;font-size:14px">Custom Proxy</div>
+      <input class="inp" id="proxy" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://host:port or leave empty"></div>
+    <div class="blk"><div class="t" style="font-weight:650;font-size:14px">Cookies</div>
+      <div class="d" style="font-size:11.5px;color:var(--mut);margin-top:2px">Tip: Use Pro → Auto-Cookies to log in directly without pasting.</div>
       <textarea id="ctext" placeholder="# Netscape HTTP Cookie File" spellcheck="false"></textarea>
       <div class="row"><button class="btn small" id="csave" type="button">Save</button><button class="btn ghost small" id="cclear" type="button">Clear</button></div>
       <div class="fname" id="cstat" style="margin-top:8px"></div></div>
   </section>
 
-  <div class="sec">Look</div>
-  <section class="card">
-    <div class="blk"><div class="t" style="font-weight:650;font-size:14.5px">Accent color</div>
-      <div class="pills" data-pill="accent">
-        <button class="pill" data-v="neon"><i style="background:#22d3ee"></i>Neon</button>
-        <button class="pill" data-v="violet"><i style="background:#a78bfa"></i>Violet</button>
-        <button class="pill" data-v="green"><i style="background:#4ade80"></i>Green</button>
-        <button class="pill" data-v="amber"><i style="background:#fbbf24"></i>Amber</button>
-      </div></div>
-  </section>
-
   <div class="sec">Engine &amp; Storage</div>
   <section class="card">
-    <div class="row" style="margin-top:0">
-      <button class="upd" id="updBtn" type="button" style="justify-content:center"><span data-ic="refresh"></span><span class="lab">Update yt-dlp</span></button>
-      <button class="upd" id="clearCacheBtn" type="button" style="justify-content:center"><span data-ic="trash"></span><span class="lab">Clear Cache</span></button>
+    <div class="blk" style="padding-top:2px"><div class="t" style="font-weight:650;font-size:14px">yt-dlp Update Channel</div>
+      <div class="pills" data-pill="channel">
+        <button class="pill" data-v="stable">Stable</button>
+        <button class="pill" data-v="nightly">Nightly (Fast Fixes)</button>
+      </div></div>
+    <div class="row" style="margin-top:12px">
+      <button class="upd" id="updBtn" type="button"><span data-ic="refresh"></span><span class="lab">Update yt-dlp</span></button>
+      <button class="upd" id="clearCacheBtn" type="button"><span data-ic="trash"></span><span class="lab">Clear Cache</span></button>
     </div>
   </section>
 </div>
 
 </div>
 
-<!-- Tools Modal (Rename, Move, Vault, Extract MP3, Trim) -->
-<div class="modal hide" id="toolsModal">
-  <div class="mbox">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <h3 style="margin:0">Media Tools</h3>
-      <button class="ibtn" id="tmClose" type="button"><span data-ic="x"></span></button>
-    </div>
-    <div id="tmName" style="font-size:12.5px;color:var(--mut);margin-bottom:12px;word-break:break-all"></div>
-    <div class="lbl" style="margin-top:0">Rename file</div>
-    <div style="display:flex;gap:8px">
-      <input class="inp" id="tmRenameInp" type="text" style="margin-top:0;flex:1">
-      <button class="ibtn" id="tmRenameBtn" type="button">Save</button>
-    </div>
-    <div class="lbl">Move to folder</div>
-    <div style="display:flex;gap:8px">
-      <select class="inp" id="tmFolderSel" style="margin-top:0;flex:1"></select>
-      <button class="ibtn" id="tmMoveBtn" type="button">Move</button>
-    </div>
-    <button class="btn small ghost" id="tmVaultBtn" type="button" style="margin-top:12px;border-color:rgba(245,158,11,.4);color:#fde68a"><span data-ic="lock"></span>Move to Private Vault</button>
-    <div id="tmVideoTools">
-      <div class="lbl">FFmpeg Audio &amp; Trim</div>
-      <button class="btn small ghost" id="tmMp3Btn" type="button" style="margin-bottom:10px"><span data-ic="music"></span>Extract MP3 Audio</button>
-      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center">
-        <input class="inp" id="tmStart" type="text" placeholder="Start (00:05)" style="margin-top:0">
-        <input class="inp" id="tmEnd" type="text" placeholder="End (00:30)" style="margin-top:0">
-        <button class="ibtn" id="tmTrimBtn" type="button" style="padding:11px 12px">Trim</button>
-      </div>
+<!-- ============ PRO BOTTOM SHEETS & MODALS ============ -->
+<!-- 1. Vault Sheet -->
+<div class="modal hide" id="mVault"><div class="mbox">
+  <div class="mhead"><h3>Private Vault</h3><button class="ibtn" data-close="mVault" type="button"><span data-ic="x"></span></button></div>
+  <div id="vaultSetup" class="hide">
+    <input class="inp" id="vNewPin" type="password" inputmode="numeric" maxlength="8" placeholder="Set a 4+ digit Vault PIN" style="margin-top:0">
+    <button class="btn gold small" id="vSetPinBtn" type="button" style="margin-top:10px">Create Vault PIN</button>
+  </div>
+  <div id="vaultLockBox" class="hide">
+    <div style="display:flex;gap:8px;align-items:center">
+      <input class="inp" id="vPinInp" type="password" inputmode="numeric" maxlength="8" placeholder="Enter Vault PIN" style="margin-top:0;flex:1">
+      <button class="ibtn" id="vUnlockBtn" type="button" style="padding:10px 14px">Unlock</button>
+      <button class="ibtn hide" id="vBioBtn" type="button" style="padding:10px 12px"><span data-ic="finger"></span></button>
     </div>
   </div>
-</div>
+  <div id="vaultBody" class="hide">
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+      <button class="ibtn" id="vLockNowBtn" type="button">Lock Vault</button>
+      <button class="ibtn" id="vChangePinBtn" type="button">Change PIN</button>
+    </div>
+    <div id="vList"></div>
+    <div class="empty hide" id="vEmpty" style="padding:16px 0">Vault is empty.</div>
+  </div>
+</div></div>
+
+<!-- 2. Schedule Sheet -->
+<div class="modal hide" id="mSchedule"><div class="mbox">
+  <div class="mhead"><h3>Wi-Fi &amp; Night Schedule</h3><button class="ibtn" data-close="mSchedule" type="button"><span data-ic="x"></span></button></div>
+  <textarea id="schUrls" placeholder="Paste 1 or more links (one per line)" style="margin-top:0"></textarea>
+  <div class="row" style="margin-top:8px">
+    <select class="inp" id="schDelay" style="margin-top:0">
+      <option value="30">In 30 minutes</option><option value="60" selected>In 1 hour</option>
+      <option value="120">In 2 hours</option><option value="240">In 4 hours</option><option value="480">In 8 hours (Night)</option>
+    </select>
+    <select class="inp" id="schMode" style="margin-top:0"><option value="video">Video (MP4)</option><option value="audio">Audio (MP3)</option></select>
+  </div>
+  <div class="row2" style="padding:10px 0 4px;border:0"><div class="t" style="font-size:13.5px">Wi-Fi only</div><button class="sw on" id="schWifiSw" type="button"></button></div>
+  <div class="row2" style="padding:4px 0 10px;border:0"><div class="t" style="font-size:13.5px">Save to Private Vault</div><button class="sw" id="schVaultSw" type="button"></button></div>
+  <button class="btn gold small" id="schAddBtn" type="button">Schedule Download</button>
+  <div id="schList" style="margin-top:10px"></div>
+</div></div>
+
+<!-- 3. Bulk Queue Sheet -->
+<div class="modal hide" id="mBulk"><div class="mbox">
+  <div class="mhead"><h3>Bulk Download Queue</h3><button class="ibtn" data-close="mBulk" type="button"><span data-ic="x"></span></button></div>
+  <textarea id="bulkUrls" placeholder="Paste multiple links (one per line)" style="margin-top:0"></textarea>
+  <div class="row" style="margin-top:8px">
+    <select class="inp" id="bulkMode" style="margin-top:0"><option value="video">Video (MP4)</option><option value="audio">Audio (MP3)</option></select>
+    <select class="inp" id="bulkQual" style="margin-top:0"><option value="">Best Quality</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select>
+  </div>
+  <button class="btn gold small" id="bulkGo" type="button" style="margin-top:10px">Start Bulk Queue</button>
+</div></div>
+
+<!-- 4. Playlist Picker Sheet -->
+<div class="modal hide" id="mPlaylist"><div class="mbox">
+  <div class="mhead"><h3>Playlist Picker</h3><button class="ibtn" data-close="mPlaylist" type="button"><span data-ic="x"></span></button></div>
+  <div style="display:flex;gap:8px">
+    <input class="inp" id="plUrl" type="url" placeholder="Paste playlist URL" style="margin-top:0;flex:1">
+    <button class="ibtn" id="plLoadBtn" type="button">Load</button>
+  </div>
+  <div id="plBox" class="hide">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+      <b id="plTitle" style="font-size:13px">Playlist</b>
+      <div style="display:flex;gap:6px"><button class="ibtn" id="plAll" type="button">All</button><button class="ibtn" id="plNone" type="button">None</button></div>
+    </div>
+    <div class="pl-list" id="plList"></div>
+    <button class="btn gold small" id="plDlBtn" type="button">Download Selected</button>
+  </div>
+</div></div>
+
+<!-- 5. Speed Cap & Retry Sheet -->
+<div class="modal hide" id="mSpeed"><div class="mbox">
+  <div class="mhead"><h3>Speed Cap &amp; Auto-Retry</h3><button class="ibtn" data-close="mSpeed" type="button"><span data-ic="x"></span></button></div>
+  <div class="lbl" style="margin-top:0">Max Download Speed</div>
+  <div class="pills" data-pill="limit">
+    <button class="pill" data-v="">Unlimited</button><button class="pill" data-v="500K">500 KB/s</button>
+    <button class="pill" data-v="1M">1 MB/s</button><button class="pill" data-v="2M">2 MB/s</button><button class="pill" data-v="5M">5 MB/s</button>
+  </div>
+  <div class="lbl">Auto-Retry on Failure</div>
+  <div class="pills" data-pill="retries">
+    <button class="pill" data-v="0">Off</button><button class="pill" data-v="1">1x</button><button class="pill" data-v="2">2x</button><button class="pill" data-v="3">3x</button>
+  </div>
+</div></div>
+
+<!-- 6. Backup & Sync Sheet -->
+<div class="modal hide" id="mBackup"><div class="mbox">
+  <div class="mhead"><h3>Backup &amp; Restore</h3><button class="ibtn" data-close="mBackup" type="button"><span data-ic="x"></span></button></div>
+  <p style="font-size:12.5px;color:var(--mut);margin:0 0 10px">Export or restore your folders, download history, and app settings.</p>
+  <button class="btn gold small" id="bkExportBtn" type="button" style="margin-bottom:10px">Copy Backup JSON</button>
+  <textarea id="bkData" placeholder="Paste backup JSON here to restore..."></textarea>
+  <button class="btn ghost small" id="bkImportBtn" type="button" style="margin-top:8px">Restore Backup</button>
+</div></div>
+
+<!-- 7. Library Media Tools Sheet -->
+<div class="modal hide" id="toolsModal"><div class="mbox">
+  <div class="mhead"><h3>Media Tools</h3><button class="ibtn" data-close="toolsModal" type="button"><span data-ic="x"></span></button></div>
+  <div id="tmName" style="font-size:12px;color:var(--mut);margin-bottom:10px;word-break:break-all"></div>
+  <div class="lbl" style="margin-top:0">Rename file</div>
+  <div style="display:flex;gap:8px"><input class="inp" id="tmRenameInp" type="text" style="margin-top:0;flex:1"><button class="ibtn" id="tmRenameBtn" type="button">Save</button></div>
+  <div class="lbl">Move to folder</div>
+  <div style="display:flex;gap:8px"><select class="inp" id="tmFolderSel" style="margin-top:0;flex:1"></select><button class="ibtn" id="tmMoveBtn" type="button">Move</button></div>
+  <button class="btn small ghost" id="tmVaultBtn" type="button" style="margin-top:12px"><span data-ic="lock"></span>Move to Private Vault</button>
+  <div id="tmVideoTools">
+    <div class="lbl">FFmpeg Audio &amp; Trim</div>
+    <button class="btn small ghost" id="tmMp3Btn" type="button" style="margin-bottom:10px"><span data-ic="music"></span>Extract MP3 Audio</button>
+    <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center">
+      <input class="inp" id="tmStart" type="text" placeholder="Start (00:05)" style="margin-top:0">
+      <input class="inp" id="tmEnd" type="text" placeholder="End (00:30)" style="margin-top:0">
+      <button class="ibtn" id="tmTrimBtn" type="button" style="padding:10px 12px">Trim</button>
+    </div>
+  </div>
+</div></div>
 
 <nav>
   <button data-go="home" class="on" type="button"><span data-ic="download"></span>Download</button>
@@ -486,13 +474,11 @@ const IC={
  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
  refresh:'<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>',
  play:'<polygon points="6 3 20 12 6 21 6 3"/>',
- check:'<path d="M20 6 9 17l-5-5"/>',
  film:'<rect x="2" y="3" width="20" height="18" rx="2"/><path d="M7 3v18M17 3v18M2 12h20M2 7.5h5M2 16.5h5M17 7.5h5M17 16.5h5"/>',
  music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
  sliders:'<path d="M4 6h8M16 6h4M4 12h2M10 12h10M4 18h10M18 18h2"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>',
  trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
- ext:'<path d="M14 3h7v7M10 14 21 3M19 14v6H5V5h6"/>',
  folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
  crown:'<path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/>',
  layers:'<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
@@ -501,7 +487,12 @@ const IC={
  lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>',
  tools:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
- finger:'<path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>'
+ finger:'<path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>',
+ globe:'<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+ eyeoff:'<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>',
+ shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+ key:'<path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/>',
+ cloud:'<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>'
 };
 function icons(){document.querySelectorAll('[data-ic]').forEach(e=>{
   if(e.dataset.done)return;e.dataset.done=1;
@@ -515,14 +506,34 @@ const NAMES={4320:'8K',2160:'4K',1440:'2K',1080:'Full HD',720:'HD',480:'SD',360:
 let info=null,mode='video',height='',abr='192',jobsTimer=null,lastClipSeen='';
 let foldersList=[],activeFolder='__ALL__',libItems=[],plEntries=[],tmIdx=-1,tmReload=null,vaultUnlocked=false;
 
-/* ---------- settings ---------- */
-const DEF={mode:'video',quality:'best',abr:'192',auto:false,paste:false,wifi:false,fast:true,subs:false,smartDns:true,mxPlayer:true,proxy:'',accent:'neon',limit:'',retries:'1'};
+/* ---------- Themes & Settings ---------- */
+const THEMES={
+  obsidian:{bg:'#0b0c10',card:'#12141c',card2:'#181b26',line:'#232736',txt:'#eef2ff',mut:'#8b93ab',acc:'#22d3ee',acc2:'#6366f1',nav:'rgba(15,17,24,.94)'},
+  amoled:{bg:'#000000',card:'#0a0b0e',card2:'#12141a',line:'#1f222b',txt:'#f8fafc',mut:'#71717a',acc:'#38bdf8',acc2:'#3b82f6',nav:'rgba(5,5,7,.96)'},
+  light:{bg:'#f3f5fa',card:'#ffffff',card2:'#eef1f7',line:'#dce2ec',txt:'#0f172a',mut:'#64748b',acc:'#0284c7',acc2:'#4f46e5',nav:'rgba(255,255,255,.94)'},
+  gold:{bg:'#09090b',card:'#101014',card2:'#171510',line:'#292418',txt:'#f5f5f4',mut:'#a8a29e',acc:'#d4af37',acc2:'#a17c1a',nav:'rgba(12,11,9,.96)'},
+  ocean:{bg:'#06131f',card:'#0b1d2e',card2:'#112940',line:'#1c3b57',txt:'#e0f2fe',mut:'#7dd3fc',acc:'#38bdf8',acc2:'#0ea5e9',nav:'rgba(6,19,31,.94)'},
+  crimson:{bg:'#12080c',card:'#1b0d13',card2:'#26121b',line:'#3b1a27',txt:'#fff1f2',mut:'#fda4af',acc:'#fb7185',acc2:'#e11d48',nav:'rgba(18,8,12,.94)'}
+};
+const ACCENTS={
+  cyan:['#22d3ee','#0891b2'],gold:['#d4af37','#a17c1a'],emerald:['#10b981','#059669'],violet:['#8b5cf6','#6d28d9'],rose:['#f43f5e','#be123c']
+};
+const DEF={mode:'video',quality:'best',abr:'192',auto:false,paste:false,wifi:false,fast:true,subs:false,smartDns:true,mxPlayer:true,proxy:'',theme:'obsidian',accent:'auto',limit:'',retries:'1',incognito:false,sponsorBlock:false,channel:'stable'};
 let S=Object.assign({},DEF);
 try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem('dd_settings')||'{}'));}catch(e){}
 function saveS(){try{localStorage.setItem('dd_settings',JSON.stringify(S));}catch(e){}}
-const ACC={neon:['#22d3ee','#8b5cf6','34,211,238'],violet:['#a78bfa','#ec4899','167,139,250'],green:['#4ade80','#14b8a6','74,222,128'],amber:['#fbbf24','#ef4444','251,191,36']};
-function applyAccent(){const a=ACC[S.accent]||ACC.neon,r=document.documentElement.style;
-  r.setProperty('--acc',a[0]);r.setProperty('--acc2',a[1]);r.setProperty('--glow','rgba('+a[2]+',.35)');}
+
+function applyTheme(){
+  const t=THEMES[S.theme]||THEMES.obsidian;
+  const r=document.documentElement.style;
+  r.setProperty('--bg',t.bg);r.setProperty('--card',t.card);r.setProperty('--card2',t.card2);
+  r.setProperty('--line',t.line);r.setProperty('--txt',t.txt);r.setProperty('--mut',t.mut);
+  r.setProperty('--navbg',t.nav);
+  const ov=ACCENTS[S.accent];
+  r.setProperty('--acc',ov?ov[0]:t.acc);
+  r.setProperty('--acc2',ov?ov[1]:t.acc2);
+}
+
 function syncSettings(){
   document.querySelectorAll('[data-pill]').forEach(g=>{const k=g.dataset.pill;
     g.querySelectorAll('.pill').forEach(b=>b.classList.toggle('on',String(S[k])===b.dataset.v));});
@@ -530,15 +541,20 @@ function syncSettings(){
     if(b.dataset.sw)b.classList.toggle('on',!!S[b.dataset.sw]);
   });
   $('#proxy').value=S.proxy||'';
+  $('#qIncognito').classList.toggle('on',!!S.incognito);
+  $('#qSponsor').classList.toggle('on',!!S.sponsorBlock);
+  $('#qSpeedLbl').textContent=S.limit?S.limit+'/s':'Speed Cap';
 }
 document.querySelectorAll('[data-pill] .pill').forEach(b=>b.onclick=()=>{
-  const k=b.parentNode.dataset.pill;S[k]=b.dataset.v;saveS();if(k==='accent')applyAccent();syncSettings();});
+  const k=b.parentNode.dataset.pill;S[k]=b.dataset.v;saveS();
+  if(k==='theme'||k==='accent')applyTheme();
+  syncSettings();
+});
 document.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{
-  if(!b.dataset.sw)return;
-  S[b.dataset.sw]=!S[b.dataset.sw];saveS();syncSettings();
+  if(!b.dataset.sw)return;S[b.dataset.sw]=!S[b.dataset.sw];saveS();syncSettings();
 });
 $('#proxy').addEventListener('change',()=>{S.proxy=$('#proxy').value.trim();saveS();});
-applyAccent();syncSettings();
+applyTheme();syncSettings();
 
 function cookieStatus(){let n=0;try{n=window.AndroidApp?AndroidApp.cookieStatus():0;}catch(e){}
   $('#cstat').textContent=n>0?'Cookies saved ('+n+' entries)':'No cookies saved';}
@@ -558,9 +574,9 @@ function fmtDur(s){if(!s)return'';s=Math.round(s);const h=Math.floor(s/3600),m=M
 function hintFor(m){m=(m||'').toLowerCase();
   if(/timed out|timeout|name or service|nodename|getaddrinfo|connection (refused|reset|aborted)|unable to download webpage|network is unreachable|ssl|eof occurred|remote end closed/.test(m))
     return 'Could not reach the site. Turn on Smart DNS in Settings, or try a Proxy/VPN.';
-  if(/403|forbidden|429|too many requests/.test(m))return 'The site refused the request. Try Update, Smart DNS, or add cookies in Settings.';
+  if(/403|forbidden|429|too many requests/.test(m))return 'The site refused the request. Try Update (or Nightly channel), Smart DNS, or Auto-Cookies.';
   if(/unsupported url/.test(m))return 'This link is not supported. Open the actual video page and copy that link.';
-  if(/sign in|log in|login|confirm your age|age.?verif|private video|members only|premium/.test(m))return 'This video needs a login or age check. Add your browser cookies in Settings.';
+  if(/sign in|log in|login|confirm your age|age.?verif|private video|members only|premium/.test(m))return 'This video needs login. Use Pro → Auto-Cookies to sign in.';
   if(/geo|not available in your country|region|blocked in your/.test(m))return 'This video is blocked in your region. Try a VPN or Proxy.';
   return '';}
 function showErr(m){const e=$('#errBox');e.textContent='';const a=document.createElement('div');a.textContent=m;e.appendChild(a);
@@ -570,32 +586,36 @@ function hideErr(){$('#errBox').classList.add('hide');}
 function go(name){
   if(name!=='pro')vaultUnlocked=false;
   document.body.classList.toggle('pro-mode',name==='pro');
+  $('#proHeaderBadge').classList.toggle('hide',name!=='pro');
   document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s_'+name));
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===name));
   if(name==='library')loadLibrary();
   if(name==='folders')loadFoldersScreen();
-  if(name==='pro'){loadProStats();loadVaultState();loadSchedules();}
+  if(name==='pro')loadProStats();
   window.scrollTo(0,0);
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.go));
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).classList.add('hide'));
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.add('hide');}));
+
+$('#tabBrowser').onclick=()=>{
+  if(window.AndroidApp)AndroidApp.openBrowser('');
+  else toast('Browser works inside the Android app');
+};
 
 function playMedia(uri,name,fileName){
-  if(S.mxPlayer&&window.AndroidApp&&uri){
-    AndroidApp.playNative(uri,name||'Deshi Player');
-    return;
-  }
+  if(S.mxPlayer&&window.AndroidApp&&uri){AndroidApp.playNative(uri,name||'Deshi Player');return;}
   if(fileName){
     const v=$('#player');v.removeAttribute('poster');v.onerror=null;
     v.src='/file/'+encodeURIComponent(fileName)+'?inline=1';
-    $('#pvnote').textContent='Playing in built-in HTML5 player.';
+    $('#pvnote').textContent='Playing in HTML5 player.';
     go('home');$('#result').classList.remove('hide');v.play().catch(()=>{});
-  }else if(uri&&window.AndroidApp){
-    AndroidApp.openFile(uri,name);
-  }
+  }else if(uri&&window.AndroidApp)AndroidApp.openFile(uri,name);
 }
 
-/* ---------- clipboard quick-detect banner ---------- */
+/* ---------- clipboard quick-detect ---------- */
 function checkClipboardBanner(){
+  cookieStatus();
   try{
     if(!window.AndroidApp)return;
     const t=(AndroidApp.getClipboard()||'').trim();
@@ -675,7 +695,6 @@ async function showResult(){
   const m=$('#meta');m.innerHTML='';
   [info.site,fmtDur(info.duration),info.uploader].filter(Boolean).forEach(x=>{
     const s=document.createElement('span');s.className='tag';s.textContent=x;m.appendChild(s);});
-  // Duplicate check
   let isDup=false;
   try{
     const h=await(await fetch('/history')).json();
@@ -686,7 +705,7 @@ async function showResult(){
 
   const v=$('#player');v.poster=info.thumbnail||'';$('#pvnote').textContent='';
   if(info.preview)loadPreview(info.preview);
-  else $('#pvnote').textContent='Preview is not available for this source, but you can still download it.';
+  else $('#pvnote').textContent='Preview not available, ready to download.';
   abr=S.abr;height=pickDefaultHeight();
   setMode(S.mode==='audio'?'audio':'video');
   $('#result').classList.remove('hide');
@@ -694,7 +713,7 @@ async function showResult(){
 
 function loadPreview(p){
   const v=$('#player');
-  v.onerror=()=>{$('#pvnote').textContent='Preview is not available for this source, but you can still download it.';};
+  v.onerror=()=>{$('#pvnote').textContent='Preview not available, ready to download.';};
   if(p.hls&&!v.canPlayType('application/vnd.apple.mpegurl')){
     const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/hls.js@1';
     s.onload=()=>{if(window.Hls&&Hls.isSupported()){const h=new Hls();h.loadSource(p.src);h.attachMedia(v);
@@ -718,9 +737,9 @@ function renderChips(){
     const hs=info.heights||[];
     const best=hs.length?hs[0].size:info.total_size;
     const low=hs.length?hs[hs.length-1].size:info.total_size;
-    items.push({v:'',t:'Best',s:'Highest available',z:best});
+    items.push({v:'',t:'Best',s:'Highest',z:best});
     hs.forEach(x=>items.push({v:String(x.h),t:x.h+'p'+(NAMES[x.h]?' '+NAMES[x.h]:''),s:'',z:x.size}));
-    items.push({v:'worst',t:'Lowest',s:'Smallest file',z:low});
+    items.push({v:'worst',t:'Lowest',s:'Smallest',z:low});
   }else{
     const d=info.duration||0;
     [['320','320 kbps','Best'],['192','192 kbps','Standard'],['128','128 kbps','Small']].forEach(a=>
@@ -750,23 +769,19 @@ async function download(){
     const q='/start?url='+encodeURIComponent(url)+'&mode='+mode+'&height='+encodeURIComponent(height)+'&abr='+abr+
       '&fast='+(S.fast?1:0)+'&subs='+(S.subs?1:0)+'&dns='+(S.smartDns?1:0)+'&proxy='+encodeURIComponent(S.proxy||'')+
       '&folder='+encodeURIComponent(folder)+'&vault='+(isVault?1:0)+'&limit='+encodeURIComponent(S.limit||'')+
-      '&retries='+encodeURIComponent(S.retries||'1')+'&title='+encodeURIComponent((info&&info.title)||'');
+      '&retries='+encodeURIComponent(S.retries||'1')+'&incognito='+(S.incognito?1:0)+'&sb='+(S.sponsorBlock?1:0)+
+      '&title='+encodeURIComponent((info&&info.title)||'');
     const d=await(await fetch(q)).json();
     if(d.error)throw new Error(d.error);
-    $('#url').value='';syncInput();
-    $('#result').classList.add('hide');
-    toast(isVault?'Queued for Private Vault':'Added to download queue — paste another link anytime');
+    $('#url').value='';syncInput();$('#result').classList.add('hide');
+    toast(isVault?'Queued for Private Vault':'Queued — paste another link anytime');
     pollJobs();
   }catch(e){showErr('Could not start download: '+e.message);}
   busy($('#dlBtn'),false);
 }
 
 /* ---------- live concurrent jobs queue ---------- */
-function startJobsPolling(){
-  if(jobsTimer)return;
-  jobsTimer=setInterval(pollJobs,900);
-  pollJobs();
-}
+function startJobsPolling(){if(!jobsTimer){jobsTimer=setInterval(pollJobs,900);pollJobs();}}
 async function pollJobs(){
   let d;try{d=await(await fetch('/jobs')).json();}catch(e){return;}
   const items=d.items||[];
@@ -783,14 +798,12 @@ async function pollJobs(){
     const tt=document.createElement('div');tt.className='jtitle';tt.textContent=(j.vault?'[Vault] ':'')+(j.file||j.title||j.url);
     const pc=document.createElement('div');pc.className='jpct';
     pc.textContent=j.status==='done'?'Done':j.status==='error'?'Failed':j.status==='cancelled'?'Cancelled':pct+'%';
-    top.appendChild(tt);top.appendChild(pc);
-    el.appendChild(top);
+    top.appendChild(tt);top.appendChild(pc);el.appendChild(top);
 
     if(j.status==='running'||j.status==='queued'){
       const bar=document.createElement('div');
       bar.className='bar'+(j.percent>=99&&j.stage!=='Downloading'?' indet':'');
-      bar.innerHTML='<i style="width:'+pct+'%"></i>';
-      el.appendChild(bar);
+      bar.innerHTML='<i style="width:'+pct+'%"></i>';el.appendChild(bar);
       const st=document.createElement('div');st.className='pstat';
       const l=document.createElement('span');
       l.textContent=(j.stage||'Starting')+(j.speed?' · '+fmtBytes(j.speed)+'/s':'')+(j.eta!=null?' · ETA '+fmtDur(j.eta||1):'');
@@ -819,27 +832,23 @@ startJobsPolling();
 function renderMediaRow(it,i,reloadFn){
   const row=document.createElement('div');row.className='hi';
   const th=document.createElement('div');th.className='thumb';
-  if(it.mode==='audio'){
-    th.innerHTML='<svg class="i" viewBox="0 0 24 24">'+IC.music+'</svg>';
-  }else{
-    const img=document.createElement('img');img.src='/thumb?i='+i;img.loading='lazy';
-    img.onerror=()=>{img.remove();};
+  if(it.mode==='audio'){th.innerHTML='<svg class="i" viewBox="0 0 24 24">'+IC.music+'</svg>';}
+  else{
+    const img=document.createElement('img');img.src='/thumb?i='+i;img.loading='lazy';img.onerror=()=>img.remove();
     th.appendChild(img);
     const pb=document.createElement('div');pb.className='pbadge';
-    pb.innerHTML='<svg class="i" viewBox="0 0 24 24">'+IC.play+'</svg>';
-    th.appendChild(pb);
+    pb.innerHTML='<svg class="i" viewBox="0 0 24 24">'+IC.play+'</svg>';th.appendChild(pb);
   }
   th.onclick=()=>playMedia(it.uri,it.name,null);
 
-  const hm=document.createElement('div');hm.className='hm';
+  const hm=document.createElement('div');hm.className='hm';hm.onclick=()=>playMedia(it.uri,it.name,null);
   const hn=document.createElement('div');hn.className='hn';hn.textContent=it.name;
   const hs=document.createElement('div');hs.className='hs';
   const metaTxt=document.createElement('span');
   metaTxt.textContent=[fmtBytes(it.size),new Date(it.ts).toLocaleDateString()].filter(Boolean).join(' · ');
   hs.appendChild(metaTxt);
   const fb=document.createElement('span');fb.className='fbadge';fb.textContent=it.folder||'General';
-  hs.appendChild(fb);
-  hm.appendChild(hn);hm.appendChild(hs);hm.onclick=()=>playMedia(it.uri,it.name,null);
+  hs.appendChild(fb);hm.appendChild(hn);hm.appendChild(hs);
 
   const acts=document.createElement('div');acts.className='acts';
   const sh=document.createElement('button');sh.className='ibtn';sh.type='button';
@@ -853,8 +862,7 @@ function renderMediaRow(it,i,reloadFn){
   const x=document.createElement('button');x.className='ibtn';x.type='button';
   x.innerHTML='<svg class="i" viewBox="0 0 24 24">'+IC.trash+'</svg>';
   x.onclick=async()=>{
-    if(!x._c){x._c=1;x.classList.add('danger');toast('Tap again to delete file');
-      setTimeout(()=>{x._c=0;x.classList.remove('danger');},2500);return;}
+    if(!x._c){x._c=1;x.classList.add('danger');toast('Tap again to delete');setTimeout(()=>{x._c=0;x.classList.remove('danger');},2500);return;}
     await fetch('/history-remove?i='+i+'&del=1');reloadFn();
   };
   acts.appendChild(sh);acts.appendChild(tl);acts.appendChild(x);
@@ -865,20 +873,16 @@ function renderMediaRow(it,i,reloadFn){
 function renderLibraryFiltered(){
   const q=($('#libSearch').value||'').trim().toLowerCase();
   const box=$('#hlist');box.innerHTML='';
-  const filtered=libItems.map((it,i)=>({it,i})).filter(x=>
-    !q||x.it.name.toLowerCase().includes(q)||(x.it.folder||'general').toLowerCase().includes(q)
-  );
+  const filtered=libItems.map((it,i)=>({it,i})).filter(x=>!q||x.it.name.toLowerCase().includes(q)||(x.it.folder||'general').toLowerCase().includes(q));
   $('#libCount').textContent=filtered.length+' items';
   $('#hempty').classList.toggle('hide',filtered.length>0);
   $('#hclear').classList.toggle('hide',!libItems.length);
   filtered.forEach(x=>box.appendChild(renderMediaRow(x.it,x.i,loadLibrary)));
 }
 $('#libSearch').addEventListener('input',renderLibraryFiltered);
-
 async function loadLibrary(){
   let d;try{d=await(await fetch('/history')).json();}catch(e){return;}
-  libItems=d.items||[];
-  renderLibraryFiltered();
+  libItems=d.items||[];renderLibraryFiltered();
 }
 $('#hclear').onclick=async()=>{await fetch('/history-clear');loadLibrary();toast('List cleared (files kept)');};
 
@@ -892,17 +896,12 @@ async function loadFoldersScreen(){
   libItems.forEach(it=>{const f=it.folder||'';counts[f]=(counts[f]||0)+1;});
   const cards=[{k:'__ALL__',label:'All Files',c:counts['__ALL__']},{k:'',label:'General',c:counts['']||0}];
   foldersList.forEach(f=>cards.push({k:f,label:f,c:counts[f]||0}));
-
   cards.forEach(fc=>{
-    const el=document.createElement('div');
-    el.className='fcard'+(activeFolder===fc.k?' on':'');
+    const el=document.createElement('div');el.className='fcard'+(activeFolder===fc.k?' on':'');
     el.innerHTML='<div class="fn"><svg class="i" viewBox="0 0 24 24">'+IC.folder+'</svg><span></span></div><div class="fc"></div>';
-    el.querySelector('span').textContent=fc.label;
-    el.querySelector('.fc').textContent=fc.c+' files';
-    el.onclick=()=>{activeFolder=fc.k;loadFoldersScreen();};
-    grid.appendChild(el);
+    el.querySelector('span').textContent=fc.label;el.querySelector('.fc').textContent=fc.c+' files';
+    el.onclick=()=>{activeFolder=fc.k;loadFoldersScreen();};grid.appendChild(el);
   });
-
   const filtered=libItems.map((it,i)=>({it,i})).filter(x=>activeFolder==='__ALL__'?(true):((x.it.folder||'')===activeFolder));
   $('#activeFolderTitle').textContent=activeFolder==='__ALL__'?'All Files':(activeFolder||'General');
   $('#folderFileCount').textContent=String(filtered.length);
@@ -913,8 +912,7 @@ async function loadFoldersScreen(){
 
 /* ---------- media tools modal ---------- */
 async function openToolsModal(it,i,reloadFn){
-  tmIdx=i;tmReload=reloadFn;
-  await fetchFolders();
+  tmIdx=i;tmReload=reloadFn;await fetchFolders();
   $('#tmName').textContent=it.name;
   $('#tmRenameInp').value=it.name.replace(/\.[^.]+$/,'');
   const sel=$('#tmFolderSel');sel.innerHTML='<option value="">General</option>';
@@ -924,23 +922,20 @@ async function openToolsModal(it,i,reloadFn){
   $('#tmStart').value='';$('#tmEnd').value='';
   $('#toolsModal').classList.remove('hide');
 }
-$('#tmClose').onclick=()=>$('#toolsModal').classList.add('hide');
 $('#tmRenameBtn').onclick=async()=>{
   const n=$('#tmRenameInp').value.trim();if(!n)return;
   await fetch('/history-rename?i='+tmIdx+'&name='+encodeURIComponent(n));
   $('#toolsModal').classList.add('hide');if(tmReload)tmReload();toast('Renamed');
 };
 $('#tmMoveBtn').onclick=async()=>{
-  const f=$('#tmFolderSel').value;
-  await fetch('/folder-move?i='+tmIdx+'&folder='+encodeURIComponent(f));
+  await fetch('/folder-move?i='+tmIdx+'&folder='+encodeURIComponent($('#tmFolderSel').value));
   $('#toolsModal').classList.add('hide');if(tmReload)tmReload();toast('Moved');
 };
 $('#tmVaultBtn').onclick=async()=>{
   toast('Moving to Private Vault...');
   const d=await(await fetch('/vault-move-in?i='+tmIdx)).json();
   $('#toolsModal').classList.add('hide');
-  if(d.ok){if(tmReload)tmReload();toast('Hidden in Private Vault');}
-  else toast('Failed to move to Vault');
+  if(d.ok){if(tmReload)tmReload();toast('Hidden in Private Vault');}else toast('Failed');
 };
 $('#tmMp3Btn').onclick=async()=>{
   $('#tmMp3Btn').disabled=true;toast('Extracting MP3...');
@@ -953,8 +948,8 @@ $('#tmMp3Btn').onclick=async()=>{
 };
 $('#tmTrimBtn').onclick=async()=>{
   const s=$('#tmStart').value.trim()||'0',e=$('#tmEnd').value.trim();
-  if(!e){toast('Enter end time (e.g. 00:30)');return;}
-  $('#tmTrimBtn').disabled=true;toast('Trimming clip...');
+  if(!e){toast('Enter end time');return;}
+  $('#tmTrimBtn').disabled=true;toast('Trimming...');
   try{
     const d=await(await fetch('/trim?i='+tmIdx+'&start='+encodeURIComponent(s)+'&end='+encodeURIComponent(e))).json();
     if(d.error)throw new Error(d.error);
@@ -963,53 +958,59 @@ $('#tmTrimBtn').onclick=async()=>{
   $('#tmTrimBtn').disabled=false;
 };
 
-/* ---------- Pro: Stats, Vault, Schedule, Bulk, Playlist ---------- */
+/* ---------- Pro Dashboard & Bottom Sheets ---------- */
 async function loadProStats(){
   let d;try{d=await(await fetch('/history')).json();}catch(e){return;}
-  const items=d.items||[];
-  let bytes=0,vids=0,auds=0;
+  const items=d.items||[];let bytes=0,vids=0,auds=0;
   items.forEach(x=>{bytes+=(x.size||0);if(x.mode==='audio')auds++;else vids++;});
   $('#stFiles').textContent=String(items.length);
   $('#stSize').textContent=fmtBytes(bytes);
   $('#stSplit').textContent=vids+' / '+auds;
 }
 
+$('#qIncognito').onclick=()=>{S.incognito=!S.incognito;saveS();syncSettings();toast(S.incognito?'Incognito ON (no history saved)':'Incognito OFF');};
+$('#qSponsor').onclick=()=>{S.sponsorBlock=!S.sponsorBlock;saveS();syncSettings();toast(S.sponsorBlock?'SponsorBlock ON':'SponsorBlock OFF');};
+$('#qSpeed').onclick=()=>$('#mSpeed').classList.remove('hide');
+
+$('#tileVault').onclick=()=>{$('#mVault').classList.remove('hide');loadVaultState();};
+$('#tileSchedule').onclick=()=>{$('#mSchedule').classList.remove('hide');loadSchedules();};
+$('#tileBulk').onclick=()=>$('#mBulk').classList.remove('hide');
+$('#tilePlaylist').onclick=()=>$('#mPlaylist').classList.remove('hide');
+$('#tileCookies').onclick=()=>{
+  if(window.AndroidApp)AndroidApp.openBrowser('https://m.youtube.com');
+  else toast('Open inside Android app');
+};
+$('#tileBackup').onclick=()=>$('#mBackup').classList.remove('hide');
+
+/* Vault */
 async function loadVaultState(){
   let st;try{st=await(await fetch('/vault-status')).json();}catch(e){return;}
   $('#vaultSetup').classList.toggle('hide',st.hasPin);
   $('#vaultLockBox').classList.toggle('hide',!st.hasPin||vaultUnlocked);
   $('#vaultBody').classList.toggle('hide',!st.hasPin||!vaultUnlocked);
-  $('#vaultCountTag').textContent=!st.hasPin?'No PIN':(vaultUnlocked?st.count+' files':'Locked ('+st.count+')');
   try{$('#vBioBtn').classList.toggle('hide',!(window.AndroidApp&&AndroidApp.canBiometric()));}catch(e){}
   if(vaultUnlocked)loadVaultList();
 }
 $('#vSetPinBtn').onclick=async()=>{
-  const p=$('#vNewPin').value.trim();
-  if(p.length<4){toast('Enter at least 4 digits');return;}
+  const p=$('#vNewPin').value.trim();if(p.length<4){toast('Enter 4+ digits');return;}
   const d=await(await fetch('/vault-pin-set?pin='+encodeURIComponent(p))).json();
-  if(d.ok){$('#vNewPin').value='';vaultUnlocked=true;loadVaultState();toast('Vault PIN set');}
+  if(d.ok){$('#vNewPin').value='';vaultUnlocked=true;loadVaultState();toast('PIN set');}
 };
 $('#vUnlockBtn').onclick=async()=>{
   const p=$('#vPinInp').value.trim();if(!p)return;
   const d=await(await fetch('/vault-pin-check?pin='+encodeURIComponent(p))).json();
-  if(d.ok){$('#vPinInp').value='';vaultUnlocked=true;loadVaultState();}
-  else toast('Wrong PIN');
+  if(d.ok){$('#vPinInp').value='';vaultUnlocked=true;loadVaultState();}else toast('Wrong PIN');
 };
 $('#vBioBtn').onclick=()=>{if(window.AndroidApp)AndroidApp.biometricAuth();};
 window.__bioResult=ok=>{if(ok){vaultUnlocked=true;loadVaultState();}};
 $('#vLockNowBtn').onclick=()=>{vaultUnlocked=false;loadVaultState();};
 $('#vChangePinBtn').onclick=async()=>{
-  const p=prompt('Enter new 4+ digit PIN:');
-  if(!p||p.trim().length<4){toast('PIN must be 4+ digits');return;}
-  await fetch('/vault-pin-set?pin='+encodeURIComponent(p.trim()));
-  toast('PIN updated');
+  const p=prompt('Enter new 4+ digit PIN:');if(!p||p.trim().length<4)return;
+  await fetch('/vault-pin-set?pin='+encodeURIComponent(p.trim()));toast('PIN updated');
 };
-
 async function loadVaultList(){
-  const d=await(await fetch('/vault-list')).json();
-  const items=d.items||[];
-  const box=$('#vList');box.innerHTML='';
-  $('#vEmpty').classList.toggle('hide',items.length>0);
+  const d=await(await fetch('/vault-list')).json();const items=d.items||[];
+  const box=$('#vList');box.innerHTML='';$('#vEmpty').classList.toggle('hide',items.length>0);
   items.forEach((it,i)=>{
     const row=document.createElement('div');row.className='hi';
     const th=document.createElement('div');th.className='thumb';
@@ -1017,29 +1018,22 @@ async function loadVaultList(){
     else{
       const img=document.createElement('img');img.src='/vault-thumb?i='+i;img.onerror=()=>img.remove();
       th.appendChild(img);
-      const pb=document.createElement('div');pb.className='pbadge';
-      pb.innerHTML='<svg class="i" viewBox="0 0 24 24">'+IC.play+'</svg>';th.appendChild(pb);
+      const pb=document.createElement('div');pb.className='pbadge';pb.innerHTML='<svg class="i" viewBox="0 0 24 24">'+IC.play+'</svg>';th.appendChild(pb);
     }
     const vUrl='http://127.0.0.1:18080/vault-file/'+encodeURIComponent(it.name)+'?inline=1';
     th.onclick=()=>playMedia(vUrl,it.name,null);
-
     const hm=document.createElement('div');hm.className='hm';hm.onclick=()=>playMedia(vUrl,it.name,null);
     hm.innerHTML='<div class="hn"></div><div class="hs"></div>';
-    hm.querySelector('.hn').textContent=it.name;
-    hm.querySelector('.hs').textContent=fmtBytes(it.size);
-
+    hm.querySelector('.hn').textContent=it.name;hm.querySelector('.hs').textContent=fmtBytes(it.size);
     const acts=document.createElement('div');acts.className='acts';
     const rs=document.createElement('button');rs.className='ibtn';rs.type='button';rs.textContent='Unhide';
-    rs.onclick=async()=>{await fetch('/vault-restore?i='+i);loadVaultState();toast('Restored to Library');};
-    const dl=document.createElement('button');dl.className='ibtn';dl.type='button';
-    dl.innerHTML='<svg class="i" viewBox="0 0 24 24">'+IC.trash+'</svg>';
+    rs.onclick=async()=>{await fetch('/vault-restore?i='+i);loadVaultState();toast('Restored');};
+    const dl=document.createElement('button');dl.className='ibtn';dl.type='button';dl.innerHTML='<svg class="i" viewBox="0 0 24 24">'+IC.trash+'</svg>';
     dl.onclick=async()=>{
       if(!dl._c){dl._c=1;dl.classList.add('danger');toast('Tap again to delete');setTimeout(()=>{dl._c=0;dl.classList.remove('danger');},2500);return;}
       await fetch('/vault-remove?i='+i);loadVaultState();
     };
-    acts.appendChild(rs);acts.appendChild(dl);
-    row.appendChild(th);row.appendChild(hm);row.appendChild(acts);
-    box.appendChild(row);
+    acts.appendChild(rs);acts.appendChild(dl);row.appendChild(th);row.appendChild(hm);row.appendChild(acts);box.appendChild(row);
   });
 }
 
@@ -1047,13 +1041,11 @@ async function loadVaultList(){
 $('#schWifiSw').onclick=()=>$('#schWifiSw').classList.toggle('on');
 $('#schVaultSw').onclick=()=>$('#schVaultSw').classList.toggle('on');
 $('#schAddBtn').onclick=async()=>{
-  const urls=$('#schUrls').value.trim();if(!urls){toast('Paste at least one link');return;}
+  const urls=$('#schUrls').value.trim();if(!urls){toast('Paste a link');return;}
   const q='/schedule-add?urls='+encodeURIComponent(urls)+'&delay='+$('#schDelay').value+
     '&mode='+$('#schMode').value+'&wifi='+($('#schWifiSw').classList.contains('on')?1:0)+
-    '&vault='+($('#schVaultSw').classList.contains('on')?1:0)+'&dns='+(S.smartDns?1:0)+
-    '&proxy='+encodeURIComponent(S.proxy||'');
-  const d=await(await fetch(q)).json();
-  if(d.error){toast(d.error);return;}
+    '&vault='+($('#schVaultSw').classList.contains('on')?1:0)+'&dns='+(S.smartDns?1:0)+'&proxy='+encodeURIComponent(S.proxy||'');
+  const d=await(await fetch(q)).json();if(d.error){toast(d.error);return;}
   $('#schUrls').value='';loadSchedules();toast('Scheduled!');
 };
 async function loadSchedules(){
@@ -1062,43 +1054,37 @@ async function loadSchedules(){
   (d.items||[]).forEach(s=>{
     const el=document.createElement('div');el.className='sitem';
     const info=document.createElement('div');info.style.flex='1';
-    info.innerHTML='<b style="color:#fde68a"></b><div style="color:#b8ab8c;font-size:11.5px"></div>';
+    info.innerHTML='<b></b><div style="color:var(--mut);font-size:11.5px"></div>';
     info.querySelector('b').textContent=s.count+' link(s) · '+(s.wifiOnly?'Wi-Fi':'Any net')+(s.vault?' · Vault':'');
     info.querySelector('div').textContent='Runs at '+new Date(s.runAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
     const acts=document.createElement('div');acts.style.cssText='display:flex;gap:6px';
     const run=document.createElement('button');run.className='ibtn';run.type='button';run.textContent='Run';
-    run.onclick=async()=>{await fetch('/schedule-run?id='+s.id);loadSchedules();go('home');pollJobs();};
+    run.onclick=async()=>{await fetch('/schedule-run?id='+s.id);$('#mSchedule').classList.add('hide');go('home');pollJobs();};
     const del=document.createElement('button');del.className='ibtn';del.type='button';del.textContent='✕';
     del.onclick=async()=>{await fetch('/schedule-remove?id='+s.id);loadSchedules();};
-    acts.appendChild(run);acts.appendChild(del);
-    el.appendChild(info);el.appendChild(acts);box.appendChild(el);
+    acts.appendChild(run);acts.appendChild(del);el.appendChild(info);el.appendChild(acts);box.appendChild(el);
   });
 }
 
+/* Bulk & Playlist */
 $('#bulkGo').onclick=async()=>{
-  const urls=$('#bulkUrls').value.trim();
-  if(!urls){toast('Paste at least one link');return;}
-  const m=$('#bulkMode').value,h=$('#bulkQual').value;
-  const q='/bulk-start?urls='+encodeURIComponent(urls)+'&mode='+m+'&height='+h+'&abr='+S.abr+
-    '&fast='+(S.fast?1:0)+'&subs='+(S.subs?1:0)+'&dns='+(S.smartDns?1:0)+'&proxy='+encodeURIComponent(S.proxy||'')+
-    '&limit='+encodeURIComponent(S.limit||'')+'&retries='+encodeURIComponent(S.retries||'1');
-  try{
-    const d=await(await fetch(q)).json();
-    if(d.error)throw new Error(d.error);
-    $('#bulkUrls').value='';
-    toast('Queued '+(d.count||0)+' downloads');
-    go('home');pollJobs();
-  }catch(e){toast('Bulk failed: '+e.message);}
+  const urls=$('#bulkUrls').value.trim();if(!urls){toast('Paste links first');return;}
+  const q='/bulk-start?urls='+encodeURIComponent(urls)+'&mode='+$('#bulkMode').value+'&height='+$('#bulkQual').value+
+    '&abr='+S.abr+'&fast='+(S.fast?1:0)+'&subs='+(S.subs?1:0)+'&dns='+(S.smartDns?1:0)+'&proxy='+encodeURIComponent(S.proxy||'')+
+    '&limit='+encodeURIComponent(S.limit||'')+'&retries='+encodeURIComponent(S.retries||'1')+
+    '&incognito='+(S.incognito?1:0)+'&sb='+(S.sponsorBlock?1:0);
+  const d=await(await fetch(q)).json();
+  $('#bulkUrls').value='';$('#mBulk').classList.add('hide');
+  toast('Queued '+(d.count||0)+' downloads');go('home');pollJobs();
 };
 
 $('#plLoadBtn').onclick=async()=>{
-  const u=$('#plUrl').value.trim();if(!u){toast('Paste a playlist URL');return;}
+  const u=$('#plUrl').value.trim();if(!u){toast('Paste playlist URL');return;}
   $('#plLoadBtn').disabled=true;$('#plLoadBtn').textContent='...';
   try{
     const d=await(await fetch('/playlist-info?url='+encodeURIComponent(u)+'&proxy='+encodeURIComponent(S.proxy||'')+'&dns='+(S.smartDns?1:0))).json();
     if(d.error)throw new Error(d.error);
-    plEntries=d.entries||[];
-    $('#plTitle').textContent=(d.title||'Playlist')+' ('+plEntries.length+')';
+    plEntries=d.entries||[];$('#plTitle').textContent=(d.title||'Playlist')+' ('+plEntries.length+')';
     const box=$('#plList');box.innerHTML='';
     plEntries.forEach((it,idx)=>{
       const row=document.createElement('label');row.className='pl-item';
@@ -1107,20 +1093,39 @@ $('#plLoadBtn').onclick=async()=>{
       row.appendChild(cb);row.appendChild(sp);box.appendChild(row);
     });
     $('#plBox').classList.remove('hide');
-  }catch(e){toast('Playlist error: '+e.message);}
+  }catch(e){toast('Error: '+e.message);}
   $('#plLoadBtn').disabled=false;$('#plLoadBtn').textContent='Load';
 };
 $('#plAll').onclick=()=>$('#plList').querySelectorAll('input').forEach(c=>c.checked=true);
 $('#plNone').onclick=()=>$('#plList').querySelectorAll('input').forEach(c=>c.checked=false);
 $('#plDlBtn').onclick=async()=>{
   const picked=[...$('#plList').querySelectorAll('input:checked')].map(c=>plEntries[Number(c.dataset.idx)].url).filter(Boolean);
-  if(!picked.length){toast('Select at least one video');return;}
+  if(!picked.length){toast('Select at least one');return;}
   const q='/bulk-start?urls='+encodeURIComponent(picked.join('\n'))+'&mode='+S.mode+'&height='+(S.quality==='best'?'':S.quality)+
     '&abr='+S.abr+'&fast='+(S.fast?1:0)+'&subs='+(S.subs?1:0)+'&dns='+(S.smartDns?1:0)+'&proxy='+encodeURIComponent(S.proxy||'')+
-    '&limit='+encodeURIComponent(S.limit||'')+'&retries='+encodeURIComponent(S.retries||'1');
+    '&limit='+encodeURIComponent(S.limit||'')+'&retries='+encodeURIComponent(S.retries||'1')+
+    '&incognito='+(S.incognito?1:0)+'&sb='+(S.sponsorBlock?1:0);
   const d=await(await fetch(q)).json();
-  toast('Queued '+(d.count||picked.length)+' videos');
-  go('home');pollJobs();
+  $('#mPlaylist').classList.add('hide');toast('Queued '+(d.count||picked.length)+' videos');go('home');pollJobs();
+};
+
+/* Backup */
+$('#bkExportBtn').onclick=async()=>{
+  const d=await(await fetch('/backup-export')).json();
+  d.settings=S;
+  const txt=JSON.stringify(d);
+  $('#bkData').value=txt;
+  try{await navigator.clipboard.writeText(txt);}catch(e){}
+  toast('Backup JSON ready & copied');
+};
+$('#bkImportBtn').onclick=async()=>{
+  const raw=$('#bkData').value.trim();if(!raw){toast('Paste backup JSON first');return;}
+  try{
+    const parsed=JSON.parse(raw);
+    if(parsed.settings){S=Object.assign({},DEF,parsed.settings);saveS();applyTheme();syncSettings();}
+    const d=await(await fetch('/backup-import?data='+encodeURIComponent(raw))).json();
+    if(d.ok){$('#mBackup').classList.add('hide');toast('Backup restored!');}else toast('Invalid backup');
+  }catch(e){toast('Invalid JSON');}
 };
 
 /* ---------- engine update & cache ---------- */
@@ -1134,9 +1139,8 @@ async function checkEngine(){
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;b.querySelector('.lab').textContent='Updating...';
   try{
-    const d=await(await fetch('/update')).json();
-    if(d.error)throw new Error(d.error);
-    toast(d.message);
+    const d=await(await fetch('/update?channel='+encodeURIComponent(S.channel||'stable'))).json();
+    if(d.error)throw new Error(d.error);toast(d.message);
   }catch(e){toast('Update failed: '+e.message);}
   b.disabled=false;b.querySelector('.lab').textContent='Update yt-dlp';checkEngine();
 };

@@ -40,7 +40,7 @@ class MainActivity : Activity() {
 
         root = FrameLayout(this)
         web = WebView(this)
-        web.setBackgroundColor(0xFF0B0D12.toInt())
+        web.setBackgroundColor(0xFF0B0C10.toInt())
         root.addView(web, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         setContentView(root)
 
@@ -99,6 +99,17 @@ class MainActivity : Activity() {
         super.onResume()
         if (pageLoaded) {
             web.evaluateJavascript("window.__onResumeCheck && window.__onResumeCheck()", null)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_BROWSER && resultCode == RESULT_OK) {
+            val u = data?.getStringExtra(BrowserActivity.EXTRA_URL) ?: return
+            if (u.isNotBlank() && pageLoaded) {
+                web.evaluateJavascript("window.__incoming && window.__incoming(${JSONObject.quote(u)})", null)
+            }
         }
     }
 
@@ -163,6 +174,16 @@ class MainActivity : Activity() {
             val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
             return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
                 caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        }
+
+        @JavascriptInterface
+        fun openBrowser(startUrl: String) {
+            runOnUiThread {
+                val i = Intent(this@MainActivity, BrowserActivity::class.java)
+                    .putExtra(BrowserActivity.EXTRA_START_URL, startUrl)
+                @Suppress("DEPRECATION")
+                startActivityForResult(i, REQ_BROWSER)
+            }
         }
 
         @JavascriptInterface
@@ -272,5 +293,9 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    companion object {
+        private const val REQ_BROWSER = 4041
     }
 }

@@ -45,7 +45,7 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                 ).also { it.addHeader("Cache-Control", "no-store") }
                 path == "/version" -> json(JSONObject().put("version", Engine.currentVersion()))
                 path == "/update-check" -> json(Engine.updateCheck())
-                path == "/update" -> json(JSONObject().put("message", Engine.updateEngine()))
+                path == "/update" -> json(JSONObject().put("message", Engine.updateEngine(p("channel", "stable"))))
                 path == "/info" -> json(Engine.getInfo(p("url"), p("proxy"), p("dns") == "1"))
                 path == "/playlist-info" -> json(Engine.getPlaylistInfo(p("url"), p("proxy"), p("dns") == "1"))
                 path == "/start" -> json(
@@ -60,7 +60,9 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                                 folder = p("folder"),
                                 limitRate = p("limit"),
                                 retries = p("retries", "1").toIntOrNull() ?: 1,
-                                vault = p("vault") == "1"
+                                vault = p("vault") == "1",
+                                incognito = p("incognito") == "1",
+                                sponsorBlock = p("sb") == "1"
                             ),
                             p("title")
                         )
@@ -77,7 +79,9 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                         folder = p("folder"),
                         limitRate = p("limit"),
                         retries = p("retries", "1").toIntOrNull() ?: 1,
-                        vault = p("vault") == "1"
+                        vault = p("vault") == "1",
+                        incognito = p("incognito") == "1",
+                        sponsorBlock = p("sb") == "1"
                     )
                     for (u in rawUrls) {
                         ids.put(Engine.startJob(u, p("mode", "video"), p("height"), p("abr", "192"), opts))
@@ -176,6 +180,8 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                     val c = Engine.runScheduleById(p("id"))
                     json(JSONObject().put("ok", true).put("started", c))
                 }
+                path == "/backup-export" -> json(Engine.exportBackup())
+                path == "/backup-import" -> json(JSONObject().put("ok", Engine.importBackup(p("data"))))
                 path == "/cache-clear" -> {
                     val freed = Engine.clearThumbCache()
                     json(JSONObject().put("ok", true).put("freed", freed))

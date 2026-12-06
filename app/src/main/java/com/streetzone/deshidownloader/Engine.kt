@@ -62,7 +62,9 @@ object Engine {
         val folder: String = "",
         val limitRate: String = "",
         val retries: Int = 1,
-        val vault: Boolean = false
+        val vault: Boolean = false,
+        val incognito: Boolean = false,
+        val sponsorBlock: Boolean = false
     )
 
     class Job(val id: String, val url: String, val mode: String) {
@@ -486,6 +488,7 @@ object Engine {
             common(req, opts.proxy, opts.smartDns)
             if (opts.fast) req.addOption("--concurrent-fragments", "4")
             if (opts.limitRate.isNotBlank()) req.addOption("--limit-rate", opts.limitRate.trim())
+            if (opts.sponsorBlock) req.addOption("--sponsorblock-remove", "sponsor,intro,outro")
             if (opts.subs) {
                 req.addOption("--write-subs")
                 req.addOption("--sub-langs", "en.*,bn.*")
@@ -528,7 +531,7 @@ object Engine {
                 setStage(job, "Saving to Downloads")
                 val size = done.length()
                 val savedUri = saveToDownloads(done, folder)
-                addHistory(done.name, savedUri, size, mode, folder)
+                if (!opts.incognito) addHistory(done.name, savedUri, size, mode, folder)
                 job.uri = savedUri.toString()
                 job.update(done.name)
             }
@@ -1123,9 +1126,30 @@ object Engine {
             .put("update_available", latest != null && current != "unknown" && latest != current)
     }
 
-    fun updateEngine(): String {
+    fun updateEngine(channel: String = "stable"): String {
         awaitReady()
-        val st = YoutubeDL.getInstance().updateYoutubeDL(app, YoutubeDL.UpdateChannel.STABLE)
-        return if (st.toString().contains("ALREADY", ignoreCase = true)) "Already up to date." else "Updated. Reloading..."
+        val ch = if (channel.equals("nightly", ignoreCase = true)) {
+            YoutubeDL.UpdateChannel.NIGHTLY
+        } else {
+            YoutubeDL.UpdateChannel.STABLE
+        }
+        val st = YoutubeDL.getInstance().updateYoutubeDL(app, ch)
+        return if (st.toString().contains("ALREADY", ignoreCase = true)) "Already up to date." else "Updated ($channel)."
+    }
+
+    fun exportBackup(): JSONObject = JSONObject()
+        .put("folders", folders())
+        .put("history", history())
+
+    @Synchronized
+    fun importBackup(raw: String): Boolean {
+        return try {
+            val o = JSONObject(raw)
+            o.optJSONArray("folders")?.let { foldersFile().writeText(it.toString()) }
+            o.optJSONArray("history")?.let { histFile().writeText(it.toString()) }
+            true
+        } catch (_: Throwable) {
+            false
+        }
     }
 }
