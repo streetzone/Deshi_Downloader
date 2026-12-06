@@ -6,11 +6,14 @@ import android.app.Activity
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricPrompt
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.CancellationSignal
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
@@ -92,6 +95,13 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (pageLoaded) {
+            web.evaluateJavascript("window.__onResumeCheck && window.__onResumeCheck()", null)
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -153,6 +163,47 @@ class MainActivity : Activity() {
             val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
             return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
                 caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        }
+
+        @JavascriptInterface
+        fun canBiometric(): Boolean {
+            return try {
+                val bm = getSystemService(BiometricManager::class.java) ?: return false
+                @Suppress("DEPRECATION")
+                bm.canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS
+            } catch (_: Throwable) {
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun biometricAuth() {
+            runOnUiThread {
+                try {
+                    val prompt = BiometricPrompt.Builder(this@MainActivity)
+                        .setTitle("Unlock Private Vault")
+                        .setSubtitle("Use fingerprint or face to open Vault")
+                        .setNegativeButton("Use PIN", mainExecutor) { _, _ ->
+                            web.evaluateJavascript("window.__bioResult && window.__bioResult(false)", null)
+                        }
+                        .build()
+                    prompt.authenticate(
+                        CancellationSignal(),
+                        mainExecutor,
+                        object : BiometricPrompt.AuthenticationCallback() {
+                            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) {
+                                web.evaluateJavascript("window.__bioResult && window.__bioResult(true)", null)
+                            }
+
+                            override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
+                                web.evaluateJavascript("window.__bioResult && window.__bioResult(false)", null)
+                            }
+                        }
+                    )
+                } catch (_: Throwable) {
+                    web.evaluateJavascript("window.__bioResult && window.__bioResult(false)", null)
+                }
+            }
         }
 
         @JavascriptInterface

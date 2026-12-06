@@ -6,8 +6,10 @@ import fi.iki.elonen.NanoHTTPD
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
+import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
+import java.io.RandomAccessFile
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -57,7 +59,8 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                                 smartDns = p("dns") == "1",
                                 folder = p("folder"),
                                 limitRate = p("limit"),
-                                retries = p("retries", "1").toIntOrNull() ?: 1
+                                retries = p("retries", "1").toIntOrNull() ?: 1,
+                                vault = p("vault") == "1"
                             ),
                             p("title")
                         )
@@ -73,7 +76,8 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                         smartDns = p("dns") == "1",
                         folder = p("folder"),
                         limitRate = p("limit"),
-                        retries = p("retries", "1").toIntOrNull() ?: 1
+                        retries = p("retries", "1").toIntOrNull() ?: 1,
+                        vault = p("vault") == "1"
                     )
                     for (u in rawUrls) {
                         ids.put(Engine.startJob(u, p("mode", "video"), p("height"), p("abr", "192"), opts))
@@ -121,9 +125,64 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                         bytes.size.toLong()
                     ).also { it.addHeader("Cache-Control", "max-age=86400") }
                 }
+                // Vault endpoints
+                path == "/vault-status" -> json(
+                    JSONObject()
+                        .put("hasPin", Engine.hasVaultPin())
+                        .put("count", Engine.vaultList().length())
+                )
+                path == "/vault-pin-set" -> json(JSONObject().put("ok", Engine.setVaultPin(p("pin"))))
+                path == "/vault-pin-check" -> json(JSONObject().put("ok", Engine.checkVaultPin(p("pin"))))
+                path == "/vault-list" -> json(JSONObject().put("items", Engine.vaultList()))
+                path == "/vault-move-in" -> json(JSONObject().put("ok", Engine.moveLibraryToVault(p("i", "-1").toIntOrNull() ?: -1)))
+                path == "/vault-restore" -> json(JSONObject().put("ok", Engine.restoreFromVault(p("i", "-1").toIntOrNull() ?: -1)))
+                path == "/vault-remove" -> json(JSONObject().put("ok", Engine.deleteFromVault(p("i", "-1").toIntOrNull() ?: -1)))
+                path == "/vault-thumb" -> {
+                    val bytes = Engine.vaultThumbBytes(p("i", "-1").toIntOrNull() ?: -1)
+                    if (bytes == null) text(NanoHTTPD.Response.Status.NOT_FOUND, "no thumb")
+                    else NanoHTTPD.newFixedLengthResponse(
+                        NanoHTTPD.Response.Status.OK,
+                        "image/jpeg",
+                        ByteArrayInputStream(bytes),
+                        bytes.size.toLong()
+                    )
+                }
+                path.startsWith("/vault-file/") -> {
+                    val name = File(path.removePrefix("/vault-file/")).name
+                    serveLocalFile(session, Engine.vaultFile(name), q.containsKey("inline"))
+                }
+                // Schedule endpoints
+                path == "/schedules" -> json(JSONObject().put("items", Engine.schedules()))
+                path == "/schedule-add" -> {
+                    val entry = Engine.addSchedule(
+                        urlsText = p("urls"),
+                        mode = p("mode", "video"),
+                        height = p("height"),
+                        abr = p("abr", "192"),
+                        wifiOnly = p("wifi") == "1",
+                        delayMinutes = p("delay", "60").toLongOrNull() ?: 60L,
+                        smartDns = p("dns") == "1",
+                        proxy = p("proxy"),
+                        vault = p("vault") == "1",
+                        folder = p("folder")
+                    )
+                    json(JSONObject().put("ok", true).put("item", entry))
+                }
+                path == "/schedule-remove" -> {
+                    Engine.removeSchedule(p("id"))
+                    json(JSONObject().put("ok", true))
+                }
+                path == "/schedule-run" -> {
+                    val c = Engine.runScheduleById(p("id"))
+                    json(JSONObject().put("ok", true).put("started", c))
+                }
+                path == "/cache-clear" -> {
+                    val freed = Engine.clearThumbCache()
+                    json(JSONObject().put("ok", true).put("freed", freed))
+                }
                 path == "/proxy" -> proxy(session, p("t"), p("u"))
                 path.startsWith("/file/") -> {
-                    val name = java.io.File(path.removePrefix("/file/")).name
+                    val name = File(path.removePrefix("/file/")).name
                     serveFile(session, name, q.containsKey("inline"))
                 }
                 else -> text(NanoHTTPD.Response.Status.NOT_FOUND, "not found")
@@ -132,6 +191,55 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
             val m = (e.message ?: e.toString()).replace("ERROR: ", "")
             json(JSONObject().put("error", m.take(300)))
         }
+    }
+
+    private class LocalRangeStream(private val raf: RandomAccessFile, start: Long, private var left: Long) :
+        InputStream() {
+        init { raf.seek(start) }
+        override fun read(): Int {
+            val b = ByteArray(1)
+            return if (read(b, 0, 1) <= 0) -1 else b[0].toInt() and 0xff
+        }
+        override fun read(buf: ByteArray, off: Int, len: Int): Int {
+            if (left <= 0) return -1
+            val n = raf.read(buf, off, minOf(len.toLong(), left).toInt())
+            if (n > 0) left -= n
+            return n
+        }
+        override fun close() { raf.close() }
+    }
+
+    private fun serveLocalFile(session: IHTTPSession, f: File?, inline: Boolean): NanoHTTPD.Response {
+        if (f == null || !f.isFile) return text(NanoHTTPD.Response.Status.NOT_FOUND, "not found")
+        val size = f.length()
+        var start = 0L
+        var end = size - 1
+        var partial = false
+        val rng = session.headers["range"]
+        if (rng != null && rng.startsWith("bytes=")) {
+            val a = rng.substring(6).substringBefore("-")
+            val b = rng.substring(6).substringAfter("-", "")
+            try {
+                if (a.isNotEmpty()) {
+                    start = a.toLong()
+                    end = if (b.isNotEmpty()) b.toLong() else size - 1
+                } else {
+                    start = maxOf(0L, size - b.toLong())
+                }
+                end = minOf(end, size - 1)
+                if (start <= end) partial = true else { start = 0; end = size - 1 }
+            } catch (_: NumberFormatException) { start = 0; end = size - 1 }
+        }
+        val length = end - start + 1
+        val status = if (partial) NanoHTTPD.Response.Status.PARTIAL_CONTENT else NanoHTTPD.Response.Status.OK
+        val resp = NanoHTTPD.newFixedLengthResponse(
+            status, Engine.mime(f.name), LocalRangeStream(RandomAccessFile(f, "r"), start, length), length
+        )
+        resp.addHeader("Accept-Ranges", "bytes")
+        if (partial) resp.addHeader("Content-Range", "bytes $start-$end/$size")
+        val enc = URLEncoder.encode(f.name, "UTF-8").replace("+", "%20")
+        resp.addHeader("Content-Disposition", (if (inline) "inline" else "attachment") + "; filename*=UTF-8''" + enc)
+        return resp
     }
 
     private class RangeStream(private val pfd: ParcelFileDescriptor, start: Long, private var left: Long) :

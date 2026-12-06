@@ -22,7 +22,7 @@ body.pro-mode .o1{background:#f59e0b;opacity:.28}
 body.pro-mode .o2{background:#b45309;opacity:.25}
 @keyframes fl{to{transform:translate(40px,60px) scale(1.15)}}
 .wrap{max-width:560px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 115px}
-header{display:flex;align-items:center;gap:12px;margin:6px 0 18px}
+header{display:flex;align-items:center;gap:12px;margin:6px 0 16px}
 .logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;box-shadow:0 0 26px var(--glow)}
 body.pro-mode .logo{background:linear-gradient(135deg,#f59e0b,#b45309);box-shadow:0 0 26px var(--goldGlow)}
 .logo svg{width:24px;height:24px}
@@ -31,6 +31,8 @@ body.pro-mode h1{background:linear-gradient(90deg,#fde68a,#f59e0b);-webkit-backg
 .sub{color:var(--mut);font-size:12.5px;margin-top:2px;font-weight:600}
 .card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:14px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.clip-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(34,211,238,.12);border:1px solid rgba(34,211,238,.4);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:12.5px}
+.clip-banner span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e0f2fe}
 .field{display:flex;align-items:center;gap:8px;background:var(--glass2);border:1px solid var(--line);border-radius:14px;padding:0 6px 0 12px;transition:.15s}
 .field:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px var(--glow)}
 .field .lead{color:var(--acc)}
@@ -58,6 +60,7 @@ background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 8px 28px 
 .title{font-size:16px;font-weight:700;line-height:1.35;margin:12px 0 8px;word-break:break-word}
 .meta{display:flex;flex-wrap:wrap;gap:6px}
 .tag{font-size:11.5px;color:#c3cae6;background:var(--glass2);border:1px solid var(--line);padding:4px 9px;border-radius:999px}
+.dup-warn{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.4);color:#fde68a;font-size:12px}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--glass2);border:1px solid var(--line);border-radius:14px;padding:4px;margin:14px 0 10px;gap:4px}
 .seg button{border:0;background:none;color:var(--mut);font-weight:700;font-size:14px;padding:10px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
 .seg button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;box-shadow:0 0 18px var(--glow)}
@@ -111,12 +114,13 @@ background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 8px 28px 
 .pro-box{background:rgba(20,17,11,.88);border:1px solid rgba(245,158,11,.28);border-radius:16px;padding:14px;margin-bottom:12px}
 .pro-box h3{margin:0 0 6px;font-size:15px;color:#fef3c7;display:flex;align-items:center;gap:8px}
 .pro-box .subp{font-size:12px;color:#b8ab8c;margin-bottom:10px}
-.phase-tag{font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(245,158,11,.18);border:1px solid rgba(245,158,11,.4);color:#fde68a;font-weight:700}
 .pl-list{max-height:240px;overflow-y:auto;margin:10px 0;border:1px solid rgba(245,158,11,.2);border-radius:12px;padding:6px}
 .pl-item{display:flex;align-items:center;gap:9px;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}
 .pl-item:last-child{border:0}
 .pl-item input{width:18px;height:18px;accent-color:#f59e0b;flex:none}
 .pl-item span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sitem{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:12.5px}
+.sitem:last-child{border:0}
 /* settings */
 .sec{font-size:11.5px;letter-spacing:.9px;text-transform:uppercase;color:var(--mut);margin:20px 4px 8px}
 .row2{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line)}
@@ -134,7 +138,7 @@ background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 8px 28px 
 .pill i{width:12px;height:12px;border-radius:50%;display:inline-block}
 textarea,.inp,select.inp{width:100%;background:var(--glass2);border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:11px 12px;font-size:14px;outline:0;font-family:inherit}
 select.inp option{background:#121626;color:#eef2ff}
-textarea{min-height:90px;resize:vertical;margin-top:8px}
+textarea{min-height:84px;resize:vertical;margin-top:8px}
 .inp{margin-top:8px}
 .inp:focus,textarea:focus{border-color:var(--acc)}
 .upd{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--glass2);color:var(--txt);border-radius:999px;padding:10px 20px;font-size:14px;font-weight:700;cursor:pointer}
@@ -165,6 +169,12 @@ nav button.pro-tab.on{color:#09090b;background:linear-gradient(135deg,#fde68a,#f
 
 <!-- ============ 1. DOWNLOAD ============ -->
 <div class="screen on" id="s_home">
+<div class="clip-banner hide" id="clipBanner">
+  <span id="clipText"></span>
+  <button class="ibtn" id="clipGo" type="button" style="background:var(--acc);color:#04121a;border:0">Analyze</button>
+  <button class="ibtn" id="clipDismiss" type="button"><span data-ic="x"></span></button>
+</div>
+
 <section class="card">
   <div class="field">
     <span class="lead" data-ic="link"></span>
@@ -182,13 +192,14 @@ nav button.pro-tab.on{color:#09090b;background:linear-gradient(135deg,#fde68a,#f
   <div class="pvnote" id="pvnote"></div>
   <div class="title" id="title"></div>
   <div class="meta" id="meta"></div>
+  <div class="dup-warn hide" id="dupWarn">Already in your Library—you can still download again if needed.</div>
   <div class="seg">
     <button id="mVideo" class="on" type="button"><span data-ic="film"></span>Video (MP4)</button>
     <button id="mAudio" type="button"><span data-ic="music"></span>Audio (MP3)</button>
   </div>
   <div class="lbl" id="qlbl">Quality</div>
   <div class="chips" id="chips"></div>
-  <div class="lbl">Save to folder</div>
+  <div class="lbl">Save to</div>
   <select class="inp" id="dlFolder" style="margin-top:0"></select>
   <button class="btn" id="dlBtn" type="button"><span class="spin"></span><span data-ic="download"></span><span class="lab">Add to Download Queue</span></button>
   <div class="summary" id="summary"></div>
@@ -242,12 +253,73 @@ nav button.pro-tab.on{color:#09090b;background:linear-gradient(135deg,#fde68a,#f
   <div class="pro-hero">
     <span class="pro-badge"><span data-ic="crown"></span>Deshi Pro</span>
     <h2>Black &amp; Gold Power Suite</h2>
-    <p>Concurrent queue, Playlist picker, Speed limit &amp; Auto-retry are live now.</p>
+    <p>All Pro tools—Bulk Queue, Playlist Picker, Speed Limit, Private Vault &amp; Wi-Fi Schedule—are active.</p>
     <div class="stats-grid">
       <div class="stat-box"><b id="stFiles">0</b><span>Files</span></div>
       <div class="stat-box"><b id="stSize">0 MB</b><span>Downloaded</span></div>
       <div class="stat-box"><b id="stSplit">0 / 0</b><span>Video / MP3</span></div>
     </div>
+  </div>
+
+  <!-- Private Vault -->
+  <div class="pro-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <h3 style="margin:0"><span data-ic="lock"></span>Private Vault</h3>
+      <span class="tag" id="vaultCountTag" style="border-color:rgba(245,158,11,.4);color:#fde68a">Locked</span>
+    </div>
+    <div class="subp">Hidden from your phone gallery. Protected by PIN &amp; Fingerprint.</div>
+
+    <div id="vaultSetup" class="hide">
+      <input class="inp" id="vNewPin" type="password" inputmode="numeric" maxlength="8" placeholder="Set a 4+ digit Vault PIN" style="margin-top:0">
+      <button class="btn gold small" id="vSetPinBtn" type="button" style="margin-top:10px">Create Vault PIN</button>
+    </div>
+
+    <div id="vaultLockBox" class="hide">
+      <div style="display:flex;gap:8px;align-items:center">
+        <input class="inp" id="vPinInp" type="password" inputmode="numeric" maxlength="8" placeholder="Enter Vault PIN" style="margin-top:0;flex:1">
+        <button class="ibtn" id="vUnlockBtn" type="button" style="border-color:rgba(245,158,11,.5);color:#fde68a;padding:11px 14px">Unlock</button>
+        <button class="ibtn hide" id="vBioBtn" type="button" style="border-color:rgba(245,158,11,.5);color:#fde68a;padding:11px 12px"><span data-ic="finger"></span></button>
+      </div>
+    </div>
+
+    <div id="vaultBody" class="hide">
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <button class="ibtn" id="vLockNowBtn" type="button">Lock Vault</button>
+        <button class="ibtn" id="vChangePinBtn" type="button">Change PIN</button>
+      </div>
+      <div id="vList"></div>
+      <div class="empty hide" id="vEmpty" style="padding:16px 0">Vault is empty. Save downloads to Vault or move files from Library.</div>
+    </div>
+  </div>
+
+  <!-- Night & Wi-Fi Schedule -->
+  <div class="pro-box">
+    <h3><span data-ic="clock"></span>Night &amp; Wi-Fi Schedule</h3>
+    <div class="subp">Schedule downloads to start automatically later (e.g. overnight on Wi-Fi).</div>
+    <textarea id="schUrls" placeholder="Paste 1 or more links (one per line)"></textarea>
+    <div class="row" style="margin-top:8px">
+      <select class="inp" id="schDelay" style="margin-top:0">
+        <option value="30">In 30 minutes</option>
+        <option value="60" selected>In 1 hour</option>
+        <option value="120">In 2 hours</option>
+        <option value="240">In 4 hours</option>
+        <option value="480">In 8 hours (Night)</option>
+      </select>
+      <select class="inp" id="schMode" style="margin-top:0">
+        <option value="video">Video (MP4)</option>
+        <option value="audio">Audio (MP3)</option>
+      </select>
+    </div>
+    <div class="row2" style="padding:10px 0 4px;border:0">
+      <div><div class="t" style="font-size:13.5px">Wi-Fi only</div></div>
+      <button class="sw on" id="schWifiSw" type="button"></button>
+    </div>
+    <div class="row2" style="padding:4px 0 8px;border:0">
+      <div><div class="t" style="font-size:13.5px">Save directly to Private Vault</div></div>
+      <button class="sw" id="schVaultSw" type="button"></button>
+    </div>
+    <button class="btn gold small" id="schAddBtn" type="button"><span data-ic="clock"></span>Schedule Download</button>
+    <div id="schList" style="margin-top:10px"></div>
   </div>
 
   <!-- Bulk Download Queue -->
@@ -310,16 +382,6 @@ nav button.pro-tab.on{color:#09090b;background:linear-gradient(135deg,#fde68a,#f
       <button class="pill" data-v="3">3x</button>
     </div>
   </div>
-
-  <!-- Phase 3 previews -->
-  <div class="pro-box" style="opacity:.82">
-    <h3><span data-ic="lock"></span>Private Vault <span class="phase-tag">Phase 3</span></h3>
-    <div class="subp" style="margin-bottom:0">PIN &amp; fingerprint locked hidden folder—invisible to your phone gallery.</div>
-  </div>
-  <div class="pro-box" style="opacity:.82">
-    <h3><span data-ic="clock"></span>Night &amp; Wi-Fi Schedule <span class="phase-tag">Phase 3</span></h3>
-    <div class="subp" style="margin-bottom:0">Queue downloads to run automatically at your chosen time on Wi-Fi only.</div>
-  </div>
 </div>
 
 <!-- ============ 5. SETTINGS ============ -->
@@ -364,15 +426,18 @@ nav button.pro-tab.on{color:#09090b;background:linear-gradient(135deg,#fde68a,#f
       </div></div>
   </section>
 
-  <div class="sec">Engine</div>
-  <section class="card" style="display:flex;justify-content:center">
-    <button class="upd" id="updBtn" type="button"><span data-ic="refresh"></span><span class="lab">Update</span></button>
+  <div class="sec">Engine &amp; Storage</div>
+  <section class="card">
+    <div class="row" style="margin-top:0">
+      <button class="upd" id="updBtn" type="button" style="justify-content:center"><span data-ic="refresh"></span><span class="lab">Update yt-dlp</span></button>
+      <button class="upd" id="clearCacheBtn" type="button" style="justify-content:center"><span data-ic="trash"></span><span class="lab">Clear Cache</span></button>
+    </div>
   </section>
 </div>
 
 </div>
 
-<!-- Tools Modal (Rename, Move, Extract MP3, Trim) -->
+<!-- Tools Modal (Rename, Move, Vault, Extract MP3, Trim) -->
 <div class="modal hide" id="toolsModal">
   <div class="mbox">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
@@ -390,6 +455,7 @@ nav button.pro-tab.on{color:#09090b;background:linear-gradient(135deg,#fde68a,#f
       <select class="inp" id="tmFolderSel" style="margin-top:0;flex:1"></select>
       <button class="ibtn" id="tmMoveBtn" type="button">Move</button>
     </div>
+    <button class="btn small ghost" id="tmVaultBtn" type="button" style="margin-top:12px;border-color:rgba(245,158,11,.4);color:#fde68a"><span data-ic="lock"></span>Move to Private Vault</button>
     <div id="tmVideoTools">
       <div class="lbl">FFmpeg Audio &amp; Trim</div>
       <button class="btn small ghost" id="tmMp3Btn" type="button" style="margin-bottom:10px"><span data-ic="music"></span>Extract MP3 Audio</button>
@@ -434,7 +500,8 @@ const IC={
  gauge:'<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
  lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>',
- tools:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>'
+ tools:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+ finger:'<path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>'
 };
 function icons(){document.querySelectorAll('[data-ic]').forEach(e=>{
   if(e.dataset.done)return;e.dataset.done=1;
@@ -445,8 +512,8 @@ icons();
 
 const $=s=>document.querySelector(s);
 const NAMES={4320:'8K',2160:'4K',1440:'2K',1080:'Full HD',720:'HD',480:'SD',360:'Low',240:'Low',144:'Lowest'};
-let info=null,mode='video',height='',abr='192',jobsTimer=null;
-let foldersList=[],activeFolder='__ALL__',libItems=[],plEntries=[],tmIdx=-1,tmReload=null;
+let info=null,mode='video',height='',abr='192',jobsTimer=null,lastClipSeen='';
+let foldersList=[],activeFolder='__ALL__',libItems=[],plEntries=[],tmIdx=-1,tmReload=null,vaultUnlocked=false;
 
 /* ---------- settings ---------- */
 const DEF={mode:'video',quality:'best',abr:'192',auto:false,paste:false,wifi:false,fast:true,subs:false,smartDns:true,mxPlayer:true,proxy:'',accent:'neon',limit:'',retries:'1'};
@@ -459,12 +526,17 @@ function applyAccent(){const a=ACC[S.accent]||ACC.neon,r=document.documentElemen
 function syncSettings(){
   document.querySelectorAll('[data-pill]').forEach(g=>{const k=g.dataset.pill;
     g.querySelectorAll('.pill').forEach(b=>b.classList.toggle('on',String(S[k])===b.dataset.v));});
-  document.querySelectorAll('[data-sw]').forEach(b=>b.classList.toggle('on',!!S[b.dataset.sw]));
+  document.querySelectorAll('[data-sw][data-sw!=""]').forEach(b=>{
+    if(b.dataset.sw)b.classList.toggle('on',!!S[b.dataset.sw]);
+  });
   $('#proxy').value=S.proxy||'';
 }
 document.querySelectorAll('[data-pill] .pill').forEach(b=>b.onclick=()=>{
   const k=b.parentNode.dataset.pill;S[k]=b.dataset.v;saveS();if(k==='accent')applyAccent();syncSettings();});
-document.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{S[b.dataset.sw]=!S[b.dataset.sw];saveS();syncSettings();});
+document.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{
+  if(!b.dataset.sw)return;
+  S[b.dataset.sw]=!S[b.dataset.sw];saveS();syncSettings();
+});
 $('#proxy').addEventListener('change',()=>{S.proxy=$('#proxy').value.trim();saveS();});
 applyAccent();syncSettings();
 
@@ -496,12 +568,13 @@ function showErr(m){const e=$('#errBox');e.textContent='';const a=document.creat
 function hideErr(){$('#errBox').classList.add('hide');}
 
 function go(name){
+  if(name!=='pro')vaultUnlocked=false;
   document.body.classList.toggle('pro-mode',name==='pro');
   document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s_'+name));
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===name));
   if(name==='library')loadLibrary();
   if(name==='folders')loadFoldersScreen();
-  if(name==='pro')loadProStats();
+  if(name==='pro'){loadProStats();loadVaultState();loadSchedules();}
   window.scrollTo(0,0);
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.go));
@@ -521,11 +594,31 @@ function playMedia(uri,name,fileName){
   }
 }
 
+/* ---------- clipboard quick-detect banner ---------- */
+function checkClipboardBanner(){
+  try{
+    if(!window.AndroidApp)return;
+    const t=(AndroidApp.getClipboard()||'').trim();
+    if(/^https?:\/\/\S+/i.test(t)&&t!==lastClipSeen&&t!==$('#url').value.trim()){
+      $('#clipText').textContent='Link copied: '+t;
+      $('#clipBanner').classList.remove('hide');
+      $('#clipBanner').dataset.url=t;
+    }
+  }catch(e){}
+}
+$('#clipGo').onclick=()=>{
+  const u=$('#clipBanner').dataset.url||'';
+  lastClipSeen=u;$('#clipBanner').classList.add('hide');
+  if(u){$('#url').value=u;syncInput();analyze();}
+};
+$('#clipDismiss').onclick=()=>{lastClipSeen=$('#clipBanner').dataset.url||'';$('#clipBanner').classList.add('hide');};
+window.__onResumeCheck=checkClipboardBanner;
+
 /* ---------- folders ---------- */
 async function fetchFolders(){
   try{const d=await(await fetch('/folders')).json();foldersList=d.items||[];}catch(e){foldersList=[];}
   const sel=$('#dlFolder'),cur=sel.value;
-  sel.innerHTML='<option value="">General (Downloads/DeshiDownloader)</option>';
+  sel.innerHTML='<option value="">General (Downloads/DeshiDownloader)</option><option value="__VAULT__">Private Vault (Hidden &amp; Locked)</option>';
   foldersList.forEach(f=>{const o=document.createElement('option');o.value=f;o.textContent=f;sel.appendChild(o);});
   if([...sel.options].some(o=>o.value===cur))sel.value=cur;
 }
@@ -554,6 +647,7 @@ $('#analyzeBtn').onclick=analyze;
 async function analyze(){
   const url=$('#url').value.trim();
   if(!url){toast('Paste a link first');return;}
+  lastClipSeen=url;$('#clipBanner').classList.add('hide');
   go('home');hideErr();$('#result').classList.add('hide');
   const p=$('#player');p.pause();p.removeAttribute('src');p.load();
   busy($('#analyzeBtn'),true,'Analyzing...');
@@ -562,7 +656,7 @@ async function analyze(){
     const r=await fetch('/info?url='+encodeURIComponent(url)+'&proxy='+encodeURIComponent(S.proxy||'')+'&dns='+(S.smartDns?1:0));
     const d=await r.json();
     if(d.error)throw new Error(d.error);
-    info=d;showResult();ok=true;
+    info=d;await showResult();ok=true;
   }catch(e){showErr('Could not read this link: '+e.message);}
   busy($('#analyzeBtn'),false,'Analyze link');
   if(ok&&S.auto)download();
@@ -574,12 +668,22 @@ function pickDefaultHeight(){
   const ok=hs.filter(h=>h<=t);return String(ok.length?Math.max(...ok):Math.min(...hs));
 }
 
-function showResult(){
-  fetchFolders();
-  $('#title').textContent=info.title||'Untitled video';
+async function showResult(){
+  await fetchFolders();
+  const title=info.title||'Untitled video';
+  $('#title').textContent=title;
   const m=$('#meta');m.innerHTML='';
   [info.site,fmtDur(info.duration),info.uploader].filter(Boolean).forEach(x=>{
     const s=document.createElement('span');s.className='tag';s.textContent=x;m.appendChild(s);});
+  // Duplicate check
+  let isDup=false;
+  try{
+    const h=await(await fetch('/history')).json();
+    const low=title.toLowerCase().slice(0,28);
+    isDup=(h.items||[]).some(it=>it.name.toLowerCase().includes(low));
+  }catch(e){}
+  $('#dupWarn').classList.toggle('hide',!isDup);
+
   const v=$('#player');v.poster=info.thumbnail||'';$('#pvnote').textContent='';
   if(info.preview)loadPreview(info.preview);
   else $('#pvnote').textContent='Preview is not available for this source, but you can still download it.';
@@ -640,16 +744,18 @@ async function download(){
   try{if(S.wifi&&window.AndroidApp&&!AndroidApp.isWifi()){showErr('Wi-Fi only is on, and you are not on Wi-Fi.');return;}}catch(e){}
   busy($('#dlBtn'),true);
   try{
-    const folder=$('#dlFolder').value||'';
+    const rawFolder=$('#dlFolder').value||'';
+    const isVault=rawFolder==='__VAULT__';
+    const folder=isVault?'':rawFolder;
     const q='/start?url='+encodeURIComponent(url)+'&mode='+mode+'&height='+encodeURIComponent(height)+'&abr='+abr+
       '&fast='+(S.fast?1:0)+'&subs='+(S.subs?1:0)+'&dns='+(S.smartDns?1:0)+'&proxy='+encodeURIComponent(S.proxy||'')+
-      '&folder='+encodeURIComponent(folder)+'&limit='+encodeURIComponent(S.limit||'')+'&retries='+encodeURIComponent(S.retries||'1')+
-      '&title='+encodeURIComponent((info&&info.title)||'');
+      '&folder='+encodeURIComponent(folder)+'&vault='+(isVault?1:0)+'&limit='+encodeURIComponent(S.limit||'')+
+      '&retries='+encodeURIComponent(S.retries||'1')+'&title='+encodeURIComponent((info&&info.title)||'');
     const d=await(await fetch(q)).json();
     if(d.error)throw new Error(d.error);
     $('#url').value='';syncInput();
     $('#result').classList.add('hide');
-    toast('Added to download queue — paste another link anytime');
+    toast(isVault?'Queued for Private Vault':'Added to download queue — paste another link anytime');
     pollJobs();
   }catch(e){showErr('Could not start download: '+e.message);}
   busy($('#dlBtn'),false);
@@ -674,7 +780,7 @@ async function pollJobs(){
     const el=document.createElement('div');el.className='jitem';
     const pct=Math.floor(j.percent||0);
     const top=document.createElement('div');top.className='jtop';
-    const tt=document.createElement('div');tt.className='jtitle';tt.textContent=j.file||j.title||j.url;
+    const tt=document.createElement('div');tt.className='jtitle';tt.textContent=(j.vault?'[Vault] ':'')+(j.file||j.title||j.url);
     const pc=document.createElement('div');pc.className='jpct';
     pc.textContent=j.status==='done'?'Done':j.status==='error'?'Failed':j.status==='cancelled'?'Cancelled':pct+'%';
     top.appendChild(tt);top.appendChild(pc);
@@ -695,10 +801,10 @@ async function pollJobs(){
       const r=document.createElement('div');r.className='row';r.style.marginTop='6px';
       const pb=document.createElement('button');pb.className='btn small';pb.type='button';
       pb.innerHTML='<svg class="i" viewBox="0 0 24 24">'+IC.play+'</svg>MX Play';
-      pb.onclick=()=>playMedia(j.uri,j.file,j.file);
+      pb.onclick=()=>playMedia(j.uri,j.file,j.vault?null:j.file);
       const sb=document.createElement('button');sb.className='btn ghost small';sb.type='button';
-      sb.innerHTML='<svg class="i" viewBox="0 0 24 24">'+IC.share+'</svg>Share';
-      sb.onclick=()=>{if(window.AndroidApp)AndroidApp.shareFile(j.uri,j.file);};
+      sb.innerHTML='<svg class="i" viewBox="0 0 24 24">'+IC[j.vault?'lock':'share']+'</svg>'+(j.vault?'In Vault':'Share');
+      sb.onclick=()=>{if(j.vault)go('pro');else if(window.AndroidApp)AndroidApp.shareFile(j.uri,j.file);};
       r.appendChild(pb);r.appendChild(sb);el.appendChild(r);
     }else if(j.status==='error'){
       const er=document.createElement('div');er.style.cssText='font-size:12px;color:#fecaca';
@@ -829,6 +935,13 @@ $('#tmMoveBtn').onclick=async()=>{
   await fetch('/folder-move?i='+tmIdx+'&folder='+encodeURIComponent(f));
   $('#toolsModal').classList.add('hide');if(tmReload)tmReload();toast('Moved');
 };
+$('#tmVaultBtn').onclick=async()=>{
+  toast('Moving to Private Vault...');
+  const d=await(await fetch('/vault-move-in?i='+tmIdx)).json();
+  $('#toolsModal').classList.add('hide');
+  if(d.ok){if(tmReload)tmReload();toast('Hidden in Private Vault');}
+  else toast('Failed to move to Vault');
+};
 $('#tmMp3Btn').onclick=async()=>{
   $('#tmMp3Btn').disabled=true;toast('Extracting MP3...');
   try{
@@ -850,7 +963,7 @@ $('#tmTrimBtn').onclick=async()=>{
   $('#tmTrimBtn').disabled=false;
 };
 
-/* ---------- Pro tab (Stats, Bulk, Playlist) ---------- */
+/* ---------- Pro: Stats, Vault, Schedule, Bulk, Playlist ---------- */
 async function loadProStats(){
   let d;try{d=await(await fetch('/history')).json();}catch(e){return;}
   const items=d.items||[];
@@ -859,6 +972,107 @@ async function loadProStats(){
   $('#stFiles').textContent=String(items.length);
   $('#stSize').textContent=fmtBytes(bytes);
   $('#stSplit').textContent=vids+' / '+auds;
+}
+
+async function loadVaultState(){
+  let st;try{st=await(await fetch('/vault-status')).json();}catch(e){return;}
+  $('#vaultSetup').classList.toggle('hide',st.hasPin);
+  $('#vaultLockBox').classList.toggle('hide',!st.hasPin||vaultUnlocked);
+  $('#vaultBody').classList.toggle('hide',!st.hasPin||!vaultUnlocked);
+  $('#vaultCountTag').textContent=!st.hasPin?'No PIN':(vaultUnlocked?st.count+' files':'Locked ('+st.count+')');
+  try{$('#vBioBtn').classList.toggle('hide',!(window.AndroidApp&&AndroidApp.canBiometric()));}catch(e){}
+  if(vaultUnlocked)loadVaultList();
+}
+$('#vSetPinBtn').onclick=async()=>{
+  const p=$('#vNewPin').value.trim();
+  if(p.length<4){toast('Enter at least 4 digits');return;}
+  const d=await(await fetch('/vault-pin-set?pin='+encodeURIComponent(p))).json();
+  if(d.ok){$('#vNewPin').value='';vaultUnlocked=true;loadVaultState();toast('Vault PIN set');}
+};
+$('#vUnlockBtn').onclick=async()=>{
+  const p=$('#vPinInp').value.trim();if(!p)return;
+  const d=await(await fetch('/vault-pin-check?pin='+encodeURIComponent(p))).json();
+  if(d.ok){$('#vPinInp').value='';vaultUnlocked=true;loadVaultState();}
+  else toast('Wrong PIN');
+};
+$('#vBioBtn').onclick=()=>{if(window.AndroidApp)AndroidApp.biometricAuth();};
+window.__bioResult=ok=>{if(ok){vaultUnlocked=true;loadVaultState();}};
+$('#vLockNowBtn').onclick=()=>{vaultUnlocked=false;loadVaultState();};
+$('#vChangePinBtn').onclick=async()=>{
+  const p=prompt('Enter new 4+ digit PIN:');
+  if(!p||p.trim().length<4){toast('PIN must be 4+ digits');return;}
+  await fetch('/vault-pin-set?pin='+encodeURIComponent(p.trim()));
+  toast('PIN updated');
+};
+
+async function loadVaultList(){
+  const d=await(await fetch('/vault-list')).json();
+  const items=d.items||[];
+  const box=$('#vList');box.innerHTML='';
+  $('#vEmpty').classList.toggle('hide',items.length>0);
+  items.forEach((it,i)=>{
+    const row=document.createElement('div');row.className='hi';
+    const th=document.createElement('div');th.className='thumb';
+    if(it.mode==='audio')th.innerHTML='<svg class="i" viewBox="0 0 24 24">'+IC.music+'</svg>';
+    else{
+      const img=document.createElement('img');img.src='/vault-thumb?i='+i;img.onerror=()=>img.remove();
+      th.appendChild(img);
+      const pb=document.createElement('div');pb.className='pbadge';
+      pb.innerHTML='<svg class="i" viewBox="0 0 24 24">'+IC.play+'</svg>';th.appendChild(pb);
+    }
+    const vUrl='http://127.0.0.1:18080/vault-file/'+encodeURIComponent(it.name)+'?inline=1';
+    th.onclick=()=>playMedia(vUrl,it.name,null);
+
+    const hm=document.createElement('div');hm.className='hm';hm.onclick=()=>playMedia(vUrl,it.name,null);
+    hm.innerHTML='<div class="hn"></div><div class="hs"></div>';
+    hm.querySelector('.hn').textContent=it.name;
+    hm.querySelector('.hs').textContent=fmtBytes(it.size);
+
+    const acts=document.createElement('div');acts.className='acts';
+    const rs=document.createElement('button');rs.className='ibtn';rs.type='button';rs.textContent='Unhide';
+    rs.onclick=async()=>{await fetch('/vault-restore?i='+i);loadVaultState();toast('Restored to Library');};
+    const dl=document.createElement('button');dl.className='ibtn';dl.type='button';
+    dl.innerHTML='<svg class="i" viewBox="0 0 24 24">'+IC.trash+'</svg>';
+    dl.onclick=async()=>{
+      if(!dl._c){dl._c=1;dl.classList.add('danger');toast('Tap again to delete');setTimeout(()=>{dl._c=0;dl.classList.remove('danger');},2500);return;}
+      await fetch('/vault-remove?i='+i);loadVaultState();
+    };
+    acts.appendChild(rs);acts.appendChild(dl);
+    row.appendChild(th);row.appendChild(hm);row.appendChild(acts);
+    box.appendChild(row);
+  });
+}
+
+/* Schedule */
+$('#schWifiSw').onclick=()=>$('#schWifiSw').classList.toggle('on');
+$('#schVaultSw').onclick=()=>$('#schVaultSw').classList.toggle('on');
+$('#schAddBtn').onclick=async()=>{
+  const urls=$('#schUrls').value.trim();if(!urls){toast('Paste at least one link');return;}
+  const q='/schedule-add?urls='+encodeURIComponent(urls)+'&delay='+$('#schDelay').value+
+    '&mode='+$('#schMode').value+'&wifi='+($('#schWifiSw').classList.contains('on')?1:0)+
+    '&vault='+($('#schVaultSw').classList.contains('on')?1:0)+'&dns='+(S.smartDns?1:0)+
+    '&proxy='+encodeURIComponent(S.proxy||'');
+  const d=await(await fetch(q)).json();
+  if(d.error){toast(d.error);return;}
+  $('#schUrls').value='';loadSchedules();toast('Scheduled!');
+};
+async function loadSchedules(){
+  let d;try{d=await(await fetch('/schedules')).json();}catch(e){return;}
+  const box=$('#schList');box.innerHTML='';
+  (d.items||[]).forEach(s=>{
+    const el=document.createElement('div');el.className='sitem';
+    const info=document.createElement('div');info.style.flex='1';
+    info.innerHTML='<b style="color:#fde68a"></b><div style="color:#b8ab8c;font-size:11.5px"></div>';
+    info.querySelector('b').textContent=s.count+' link(s) · '+(s.wifiOnly?'Wi-Fi':'Any net')+(s.vault?' · Vault':'');
+    info.querySelector('div').textContent='Runs at '+new Date(s.runAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    const acts=document.createElement('div');acts.style.cssText='display:flex;gap:6px';
+    const run=document.createElement('button');run.className='ibtn';run.type='button';run.textContent='Run';
+    run.onclick=async()=>{await fetch('/schedule-run?id='+s.id);loadSchedules();go('home');pollJobs();};
+    const del=document.createElement('button');del.className='ibtn';del.type='button';del.textContent='✕';
+    del.onclick=async()=>{await fetch('/schedule-remove?id='+s.id);loadSchedules();};
+    acts.appendChild(run);acts.appendChild(del);
+    el.appendChild(info);el.appendChild(acts);box.appendChild(el);
+  });
 }
 
 $('#bulkGo').onclick=async()=>{
@@ -909,7 +1123,7 @@ $('#plDlBtn').onclick=async()=>{
   go('home');pollJobs();
 };
 
-/* ---------- engine update ---------- */
+/* ---------- engine update & cache ---------- */
 async function checkEngine(){
   try{
     const d=await(await fetch('/update-check')).json();
@@ -924,7 +1138,11 @@ $('#updBtn').onclick=async()=>{
     if(d.error)throw new Error(d.error);
     toast(d.message);
   }catch(e){toast('Update failed: '+e.message);}
-  b.disabled=false;b.querySelector('.lab').textContent='Update';checkEngine();
+  b.disabled=false;b.querySelector('.lab').textContent='Update yt-dlp';checkEngine();
+};
+$('#clearCacheBtn').onclick=async()=>{
+  const d=await(await fetch('/cache-clear')).json();
+  toast('Cleared '+fmtBytes(d.freed||0)+' cache');
 };
 
 /* ---------- start-up ---------- */
@@ -938,6 +1156,7 @@ try{
       const t=(AndroidApp.getClipboard()||'').trim();
       if(/^https?:\/\//i.test(t)){$('#url').value=t;syncInput();analyze();}
     }
+    checkClipboardBanner();
   }
 }catch(e){}
 </script></body></html>

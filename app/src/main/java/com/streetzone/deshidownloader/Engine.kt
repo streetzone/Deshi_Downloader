@@ -1,8 +1,12 @@
 package com.streetzone.deshidownloader
 
+import android.app.job.JobInfo
+import android.app.job.JobScheduler
+import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
@@ -17,6 +21,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import java.util.Collections
 import java.util.TreeMap
 import java.util.UUID
@@ -26,10 +31,11 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
-/** Core download, concurrent queue, playlist, Smart DNS, folder, FFmpeg tools, and history engine. */
+/** Core download, concurrent queue, playlist, Smart DNS, folder, Vault, Schedule, and FFmpeg engine. */
 object Engine {
     const val PORT = 18080
     const val SAVE_FOLDER = "DeshiDownloader"
+    private const val SCHEDULE_JOB_ID = 7071
 
     lateinit var app: Context
     private var started = false
@@ -55,7 +61,8 @@ object Engine {
         val smartDns: Boolean = false,
         val folder: String = "",
         val limitRate: String = "",
-        val retries: Int = 1
+        val retries: Int = 1,
+        val vault: Boolean = false
     )
 
     class Job(val id: String, val url: String, val mode: String) {
@@ -68,6 +75,7 @@ object Engine {
         @Volatile var file: String? = null
         @Volatile var uri: String? = null
         @Volatile var folder: String = ""
+        @Volatile var inVault: Boolean = false
         @Volatile var error: String? = null
         @Volatile var expected = 0
         @Volatile var destinations = 0
@@ -224,7 +232,6 @@ object Engine {
             )
         }
         if (entries.length() == 0) {
-            // Single video fallback
             entries.put(
                 JSONObject()
                     .put("title", d.str("title") ?: url)
@@ -290,9 +297,10 @@ object Engine {
     ): String {
         val id = UUID.randomUUID().toString().replace("-", "").take(10)
         val cleanFolder = sanitizeFolder(opts.folder)
-        if (cleanFolder.isNotEmpty()) createFolder(cleanFolder)
+        if (!opts.vault && cleanFolder.isNotEmpty()) createFolder(cleanFolder)
         val job = Job(id, url, mode).apply {
             folder = cleanFolder
+            inVault = opts.vault
             if (titleHint.isNotBlank()) title = titleHint
         }
         jobs[id] = job
@@ -355,6 +363,7 @@ object Engine {
         .put("file", job.file ?: JSONObject.NULL)
         .put("uri", job.uri ?: JSONObject.NULL)
         .put("folder", job.folder)
+        .put("vault", job.inVault)
         .put("error", job.error ?: JSONObject.NULL)
 
     fun allJobs(): JSONArray {
@@ -510,12 +519,19 @@ object Engine {
             }?.maxByOrNull { it.length() }
                 ?: throw RuntimeException("Download finished but the file was not found")
 
-            setStage(job, "Saving to Downloads")
-            val size = done.length()
-            val savedUri = saveToDownloads(done, folder)
-            addHistory(done.name, savedUri, size, mode, folder)
-            job.uri = savedUri.toString()
-            job.update(done.name)
+            if (opts.vault) {
+                setStage(job, "Securing in Vault")
+                saveToVault(done, mode)
+                job.uri = "http://127.0.0.1:$PORT/vault-file/" + java.net.URLEncoder.encode(done.name, "UTF-8").replace("+", "%20") + "?inline=1"
+                job.update(done.name)
+            } else {
+                setStage(job, "Saving to Downloads")
+                val size = done.length()
+                val savedUri = saveToDownloads(done, folder)
+                addHistory(done.name, savedUri, size, mode, folder)
+                job.uri = savedUri.toString()
+                job.update(done.name)
+            }
         } finally {
             dir.deleteRecursively()
         }
@@ -560,7 +576,274 @@ object Engine {
 
     fun mime(name: String) = mimeOf(name)
 
-    // ----------------------------------------------------------------- FFmpeg tools (MP3 extract & Trim)
+    // ----------------------------------------------------------------- Private Vault (app-private storage)
+    fun vaultDir(): File = File(app.filesDir, "vault").apply { mkdirs() }
+    private fun vaultIndexFile(): File = File(app.filesDir, "vault.json")
+    private fun vaultPinFile(): File = File(app.filesDir, "vault_pin.txt")
+
+    private fun sha256(s: String): String {
+        val d = MessageDigest.getInstance("SHA-256").digest(s.toByteArray(Charsets.UTF_8))
+        return d.joinToString("") { "%02x".format(it) }
+    }
+
+    fun hasVaultPin(): Boolean = vaultPinFile().isFile && vaultPinFile().length() > 0
+
+    fun setVaultPin(pin: String): Boolean {
+        val cleanPin = pin.trim()
+        if (cleanPin.length < 4) return false
+        vaultPinFile().writeText(sha256(cleanPin))
+        return true
+    }
+
+    fun checkVaultPin(pin: String): Boolean {
+        if (!hasVaultPin()) return false
+        return vaultPinFile().readText().trim() == sha256(pin.trim())
+    }
+
+    @Synchronized
+    fun vaultList(): JSONArray = try {
+        JSONArray(vaultIndexFile().readText())
+    } catch (_: Exception) {
+        JSONArray()
+    }
+
+    fun vaultFile(name: String): File? {
+        val safe = File(name).name
+        val f = File(vaultDir(), safe)
+        return if (f.isFile) f else null
+    }
+
+    @Synchronized
+    private fun saveToVault(src: File, mode: String) {
+        val dst = File(vaultDir(), src.name)
+        src.inputStream().use { inp -> dst.outputStream().use { inp.copyTo(it, 256 * 1024) } }
+        val arr = vaultList()
+        val out = JSONArray()
+        out.put(
+            JSONObject()
+                .put("name", dst.name)
+                .put("size", dst.length())
+                .put("ts", System.currentTimeMillis())
+                .put("mode", mode)
+        )
+        for (i in 0 until arr.length()) {
+            if (arr.getJSONObject(i).optString("name") != dst.name) out.put(arr.get(i))
+        }
+        vaultIndexFile().writeText(out.toString())
+    }
+
+    @Synchronized
+    fun moveLibraryToVault(i: Int): Boolean {
+        val arr = history()
+        if (i < 0 || i >= arr.length()) return false
+        val item = arr.getJSONObject(i)
+        val uri = Uri.parse(item.getString("uri"))
+        val name = item.getString("name")
+        val mode = item.optString("mode", "video")
+        val tmp = File(app.cacheDir, "vtmp_${UUID.randomUUID().toString().take(6)}_$name")
+        try {
+            app.contentResolver.openInputStream(uri)?.use { inp -> tmp.outputStream().use { inp.copyTo(it, 256 * 1024) } }
+                ?: return false
+            saveToVault(tmp, mode)
+            historyRemove(i, true)
+            return true
+        } finally {
+            tmp.delete()
+        }
+    }
+
+    @Synchronized
+    fun restoreFromVault(i: Int): Boolean {
+        val arr = vaultList()
+        if (i < 0 || i >= arr.length()) return false
+        val item = arr.getJSONObject(i)
+        val name = item.getString("name")
+        val mode = item.optString("mode", "video")
+        val f = vaultFile(name) ?: return false
+        val savedUri = saveToDownloads(f, "")
+        addHistory(name, savedUri, f.length(), mode, "")
+        f.delete()
+        val out = JSONArray()
+        for (k in 0 until arr.length()) if (k != i) out.put(arr.get(k))
+        vaultIndexFile().writeText(out.toString())
+        return true
+    }
+
+    @Synchronized
+    fun deleteFromVault(i: Int): Boolean {
+        val arr = vaultList()
+        if (i < 0 || i >= arr.length()) return false
+        val name = arr.getJSONObject(i).getString("name")
+        vaultFile(name)?.delete()
+        val out = JSONArray()
+        for (k in 0 until arr.length()) if (k != i) out.put(arr.get(k))
+        vaultIndexFile().writeText(out.toString())
+        return true
+    }
+
+    fun vaultThumbBytes(i: Int): ByteArray? {
+        val arr = vaultList()
+        if (i < 0 || i >= arr.length()) return null
+        val item = arr.getJSONObject(i)
+        if (item.optString("mode") == "audio") return null
+        val f = vaultFile(item.getString("name")) ?: return null
+        val mmr = MediaMetadataRetriever()
+        return try {
+            mmr.setDataSource(f.absolutePath)
+            val bmp = mmr.getFrameAtTime(1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                ?: mmr.frameAtTime ?: return null
+            val scaled = Bitmap.createScaledBitmap(bmp, 320, 180, true)
+            if (scaled != bmp) bmp.recycle()
+            val baos = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, 80, baos)
+            scaled.recycle()
+            baos.toByteArray()
+        } catch (_: Throwable) {
+            null
+        } finally {
+            try { mmr.release() } catch (_: Throwable) {}
+        }
+    }
+
+    // ----------------------------------------------------------------- Night & Wi-Fi Schedule (JobScheduler)
+    private fun schedulesFile(): File = File(app.filesDir, "schedules.json")
+
+    @Synchronized
+    fun schedules(): JSONArray = try {
+        JSONArray(schedulesFile().readText())
+    } catch (_: Exception) {
+        JSONArray()
+    }
+
+    @Synchronized
+    fun addSchedule(
+        urlsText: String,
+        mode: String,
+        height: String,
+        abr: String,
+        wifiOnly: Boolean,
+        delayMinutes: Long,
+        smartDns: Boolean,
+        proxy: String,
+        vault: Boolean,
+        folder: String
+    ): JSONObject {
+        val urls = urlsText.lines().map { it.trim() }.filter { it.startsWith("http") }
+        if (urls.isEmpty()) throw RuntimeException("No valid links provided")
+        val arr = schedules()
+        val id = UUID.randomUUID().toString().take(8)
+        val delayMs = (delayMinutes.coerceAtLeast(1L)) * 60_000L
+        val runAt = System.currentTimeMillis() + delayMs
+        val entry = JSONObject()
+            .put("id", id)
+            .put("urls", JSONArray(urls))
+            .put("count", urls.size)
+            .put("mode", mode)
+            .put("height", height)
+            .put("abr", abr)
+            .put("wifiOnly", wifiOnly)
+            .put("runAt", runAt)
+            .put("smartDns", smartDns)
+            .put("proxy", proxy)
+            .put("vault", vault)
+            .put("folder", folder)
+            .put("status", "scheduled")
+        arr.put(entry)
+        schedulesFile().writeText(arr.toString())
+        scheduleNextJob()
+        return entry
+    }
+
+    @Synchronized
+    fun removeSchedule(id: String) {
+        val arr = schedules()
+        val out = JSONArray()
+        for (i in 0 until arr.length()) {
+            if (arr.getJSONObject(i).optString("id") != id) out.put(arr.get(i))
+        }
+        schedulesFile().writeText(out.toString())
+        scheduleNextJob()
+    }
+
+    @Synchronized
+    fun runScheduleById(id: String): Int {
+        val arr = schedules()
+        var startedCount = 0
+        val out = JSONArray()
+        for (i in 0 until arr.length()) {
+            val s = arr.getJSONObject(i)
+            if (s.optString("id") == id) {
+                startedCount += dispatchScheduleEntry(s)
+            } else {
+                out.put(s)
+            }
+        }
+        schedulesFile().writeText(out.toString())
+        scheduleNextJob()
+        return startedCount
+    }
+
+    @Synchronized
+    fun runDueSchedules() {
+        val now = System.currentTimeMillis()
+        val arr = schedules()
+        val keep = JSONArray()
+        for (i in 0 until arr.length()) {
+            val s = arr.getJSONObject(i)
+            if (s.optLong("runAt", 0L) <= now + 30_000L) {
+                dispatchScheduleEntry(s)
+            } else {
+                keep.put(s)
+            }
+        }
+        schedulesFile().writeText(keep.toString())
+        scheduleNextJob()
+    }
+
+    private fun dispatchScheduleEntry(s: JSONObject): Int {
+        val urls = s.optJSONArray("urls") ?: return 0
+        val opts = Opts(
+            proxy = s.optString("proxy", ""),
+            fast = true,
+            subs = false,
+            smartDns = s.optBoolean("smartDns", true),
+            folder = s.optString("folder", ""),
+            vault = s.optBoolean("vault", false)
+        )
+        val mode = s.optString("mode", "video")
+        val height = s.optString("height", "")
+        val abr = s.optString("abr", "192")
+        for (i in 0 until urls.length()) {
+            startJob(urls.getString(i), mode, height, abr, opts)
+        }
+        return urls.length()
+    }
+
+    private fun scheduleNextJob() {
+        val js = app.getSystemService(Context.JOB_SCHEDULER_SERVICE) as? JobScheduler ?: return
+        js.cancel(SCHEDULE_JOB_ID)
+        val arr = schedules()
+        if (arr.length() == 0) return
+        var minRunAt = Long.MAX_VALUE
+        var needWifi = false
+        for (i in 0 until arr.length()) {
+            val s = arr.getJSONObject(i)
+            val r = s.optLong("runAt", Long.MAX_VALUE)
+            if (r < minRunAt) {
+                minRunAt = r
+                needWifi = s.optBoolean("wifiOnly", true)
+            }
+        }
+        val latency = (minRunAt - System.currentTimeMillis()).coerceAtLeast(5_000L)
+        val net = if (needWifi) JobInfo.NETWORK_TYPE_UNMETERED else JobInfo.NETWORK_TYPE_ANY
+        val info = JobInfo.Builder(SCHEDULE_JOB_ID, ComponentName(app, ScheduleJobService::class.java))
+            .setMinimumLatency(latency)
+            .setRequiredNetworkType(net)
+            .build()
+        js.schedule(info)
+    }
+
+    // ----------------------------------------------------------------- FFmpeg tools & Cache
     private fun findFfmpegBinary(): File? {
         val candidates = listOf(
             app.noBackupFilesDir,
@@ -648,6 +931,13 @@ object Engine {
         } finally {
             tmpDir.deleteRecursively()
         }
+    }
+
+    fun clearThumbCache(): Long {
+        val dir = File(app.cacheDir, "thumbs")
+        val sz = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+        dir.deleteRecursively()
+        return sz
     }
 
     // ----------------------------------------------------------------- shared options
