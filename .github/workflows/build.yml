@@ -19,8 +19,6 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
@@ -36,7 +34,7 @@ jobs:
           name: DeshiDownloader-apk
           path: DeshiDownloader.apk
 
-      - name: Publish as a GitHub Release (easy download on phone)
+      - name: Publish as a GitHub Release 
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}

@@ -4,13 +4,14 @@ import android.content.Context
 import android.os.ParcelFileDescriptor
 import fi.iki.elonen.NanoHTTPD
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
 import java.io.FileInputStream
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-/** Tiny local web server (127.0.0.1 only). Same routes as the Python version. */
+/** Tiny local web server (127.0.0.1 only). */
 class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT) {
 
     private val html: String by lazy {
@@ -42,9 +43,20 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                 path == "/version" -> json(JSONObject().put("version", Engine.currentVersion()))
                 path == "/update-check" -> json(Engine.updateCheck())
                 path == "/update" -> json(JSONObject().put("message", Engine.updateEngine()))
-                path == "/info" -> json(Engine.getInfo(p("url")))
+                path == "/info" -> json(Engine.getInfo(p("url"), p("proxy"), p("dns") == "1"))
                 path == "/start" -> json(
-                    JSONObject().put("id", Engine.startJob(p("url"), p("mode", "video"), p("height"), p("abr", "192")))
+                    JSONObject().put(
+                        "id", Engine.startJob(
+                            p("url"), p("mode", "video"), p("height"), p("abr", "192"),
+                            Engine.Opts(
+                                proxy = p("proxy"),
+                                fast = p("fast") == "1",
+                                subs = p("subs") == "1",
+                                smartDns = p("dns") == "1",
+                                folder = p("folder")
+                            )
+                        )
+                    )
                 )
                 path == "/progress" -> {
                     val job = Engine.jobs[p("id")]
@@ -54,6 +66,31 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                 path == "/cancel" -> {
                     Engine.cancelJob(p("id"))
                     json(JSONObject().put("ok", true))
+                }
+                path == "/history" -> json(JSONObject().put("items", Engine.history()))
+                path == "/history-clear" -> {
+                    Engine.historyClear()
+                    json(JSONObject().put("ok", true))
+                }
+                path == "/history-remove" -> {
+                    Engine.historyRemove(p("i", "-1").toIntOrNull() ?: -1, p("del") == "1")
+                    json(JSONObject().put("ok", true))
+                }
+                path == "/folders" -> json(JSONObject().put("items", Engine.folders()))
+                path == "/folder-create" -> json(JSONObject().put("items", Engine.createFolder(p("name"))))
+                path == "/folder-move" -> {
+                    val ok = Engine.moveToFolder(p("i", "-1").toIntOrNull() ?: -1, p("folder"))
+                    json(JSONObject().put("ok", ok))
+                }
+                path == "/thumb" -> {
+                    val bytes = Engine.thumbnailBytes(p("i", "-1").toIntOrNull() ?: -1)
+                    if (bytes == null) text(NanoHTTPD.Response.Status.NOT_FOUND, "no thumb")
+                    else NanoHTTPD.newFixedLengthResponse(
+                        NanoHTTPD.Response.Status.OK,
+                        "image/jpeg",
+                        ByteArrayInputStream(bytes),
+                        bytes.size.toLong()
+                    ).also { it.addHeader("Cache-Control", "max-age=86400") }
                 }
                 path == "/proxy" -> proxy(session, p("t"), p("u"))
                 path.startsWith("/file/") -> {

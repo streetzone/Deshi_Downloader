@@ -1,11 +1,13 @@
 package com.streetzone.deshidownloader
 
+import android.content.ClipboardManager
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -149,8 +151,51 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
-        fun openFile(name: String) {
-            val uri: Uri = Engine.files[name] ?: return
+        fun isWifi(): Boolean {
+            val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+            val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+            return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        }
+
+        @JavascriptInterface
+        fun saveCookies(text: String): Boolean = try {
+            Engine.cookiesFile().writeText(text.trim() + "\n")
+            true
+        } catch (_: Exception) {
+            false
+        }
+
+        @JavascriptInterface
+        fun cookieStatus(): Int = try {
+            Engine.cookiesFile().readLines().count { it.isNotBlank() && !it.startsWith("#") }
+        } catch (_: Exception) {
+            0
+        }
+
+        @JavascriptInterface
+        fun clearCookies() {
+            Engine.cookiesFile().delete()
+        }
+
+        @JavascriptInterface
+        fun playNative(uriText: String, title: String) {
+            if (uriText.isBlank()) return
+            runOnUiThread {
+                val i = Intent(this@MainActivity, PlayerActivity::class.java)
+                    .putExtra(PlayerActivity.EXTRA_URI, uriText)
+                    .putExtra(PlayerActivity.EXTRA_TITLE, title.ifBlank { "Deshi Player" })
+                startActivity(i)
+            }
+        }
+
+        @JavascriptInterface
+        fun openFile(uriText: String, name: String) {
+            val uri: Uri = try {
+                Uri.parse(uriText)
+            } catch (_: Exception) {
+                return
+            }
             runOnUiThread {
                 try {
                     val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri, Engine.mime(name))

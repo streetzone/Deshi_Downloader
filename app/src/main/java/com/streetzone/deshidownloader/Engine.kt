@@ -2,15 +2,18 @@ package com.streetzone.deshidownloader
 
 import android.content.ContentValues
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
+import android.util.Size
 import android.webkit.MimeTypeMap
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -22,7 +25,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
-/** Same job as the Python functions in downloader.py, but running on Android. */
+/** Core download, Smart DNS, folder, thumbnail, and history engine. */
 object Engine {
     const val PORT = 18080
     const val SAVE_FOLDER = "DeshiDownloader"
@@ -42,6 +45,14 @@ object Engine {
         }
     )
 
+    class Opts(
+        val proxy: String = "",
+        val fast: Boolean = true,
+        val subs: Boolean = false,
+        val smartDns: Boolean = false,
+        val folder: String = ""
+    )
+
     class Job {
         @Volatile var status = "running"
         @Volatile var percent = 0.0
@@ -49,6 +60,8 @@ object Engine {
         @Volatile var eta: Long? = null
         @Volatile var stage = "Starting"
         @Volatile var file: String? = null
+        @Volatile var uri: String? = null
+        @Volatile var folder: String = ""
         @Volatile var error: String? = null
         @Volatile var expected = 0
         @Volatile var destinations = 0
@@ -93,14 +106,20 @@ object Engine {
         return (if (i >= 0) m.substring(i + 7) else m).trim().take(300)
     }
 
+    fun sanitizeFolder(raw: String): String {
+        val s = raw.trim().replace(Regex("""[\\/:*?"<>|]+"""), "_").trim('.')
+        return if (s.equals("General", ignoreCase = true) || s.equals(SAVE_FOLDER, ignoreCase = true)) "" else s
+    }
+
     // ----------------------------------------------------------------- info
-    fun getInfo(url: String): JSONObject {
+    fun getInfo(url: String, proxy: String = "", smartDns: Boolean = false): JSONObject {
         awaitReady()
         val req = YoutubeDLRequest(url)
         req.addOption("--dump-single-json")
         req.addOption("--no-playlist")
         req.addOption("--no-warnings")
         req.addOption("--skip-download")
+        common(req, proxy, smartDns)
         val out = try {
             YoutubeDL.getInstance().execute(req, null, null).out
         } catch (e: Exception) {
@@ -111,20 +130,51 @@ object Engine {
         val d = JSONObject(line)
         val formats = d.optJSONArray("formats") ?: JSONArray()
 
-        val sizes = TreeMap<Int, Long>(Comparator<Int> { a, b -> b.compareTo(a) })
+        val dur = if (d.isNull("duration")) 0.0 else d.optDouble("duration", 0.0)
+        fun sizeOf(f: JSONObject): Long {
+            var s = f.optLong("filesize", 0)
+            if (s <= 0) s = f.optLong("filesize_approx", 0)
+            if (s <= 0) {
+                val tbr = f.optDouble("tbr", 0.0)
+                if (tbr > 0 && dur > 0) s = (tbr * dur * 125).toLong()
+            }
+            return s
+        }
+        fun heightOf(f: JSONObject): Int {
+            val h = f.optInt("height", 0)
+            if (h > 0) return h
+            val res = f.str("resolution")
+            if (res != null) Regex("""\d+x(\d+)""").find(res)?.let { return it.groupValues[1].toInt() }
+            for (k in listOf("format_note", "format_id", "format")) {
+                val t = f.str(k) ?: continue
+                Regex("""(\d{3,4})p""").find(t)?.let { return it.groupValues[1].toInt() }
+            }
+            return 0
+        }
+        var audioSize = 0L
+        val byHeight = TreeMap<Int, JSONObject>(Comparator<Int> { a, b -> b.compareTo(a) })
         for (i in 0 until formats.length()) {
             val f = formats.optJSONObject(i) ?: continue
-            val h = f.optInt("height", 0)
-            if (h > 0 && !isNone(f, "vcodec")) {
-                var s = f.optLong("filesize", 0)
-                if (s <= 0) s = f.optLong("filesize_approx", 0)
-                sizes[h] = maxOf(sizes[h] ?: 0L, s)
+            val vNone = !f.isNull("vcodec") && f.optString("vcodec") == "none"
+            val aNone = !f.isNull("acodec") && f.optString("acodec") == "none"
+            if (vNone) {
+                if (!aNone) audioSize = maxOf(audioSize, sizeOf(f))
+                continue
             }
+            val h = heightOf(f)
+            if (h <= 0) continue
+            val cur = byHeight[h]
+            if (cur == null || sizeOf(f) > sizeOf(cur)) byHeight[h] = f
         }
         val heights = JSONArray()
-        for ((h, s) in sizes) {
+        for ((h, f) in byHeight) {
+            var s = sizeOf(f)
+            val aNone = !f.isNull("acodec") && f.optString("acodec") == "none"
+            if (s > 0 && aNone) s += audioSize
             heights.put(JSONObject().put("h", h).put("size", if (s > 0) s else JSONObject.NULL))
         }
+        var total = d.optLong("filesize", 0)
+        if (total <= 0) total = d.optLong("filesize_approx", 0)
 
         return JSONObject()
             .put("title", d.str("title") ?: JSONObject.NULL)
@@ -133,6 +183,7 @@ object Engine {
             .put("uploader", d.str("uploader") ?: d.str("channel") ?: JSONObject.NULL)
             .put("site", d.str("extractor_key") ?: d.str("extractor") ?: JSONObject.NULL)
             .put("heights", heights)
+            .put("total_size", if (total > 0) total else JSONObject.NULL)
             .put("preview", pickPreview(d, formats) ?: JSONObject.NULL)
     }
 
@@ -179,14 +230,16 @@ object Engine {
     }
 
     // ----------------------------------------------------------------- download jobs
-    fun startJob(url: String, mode: String, height: String, abr: String): String {
+    fun startJob(url: String, mode: String, height: String, abr: String, opts: Opts = Opts()): String {
         val id = UUID.randomUUID().toString().replace("-", "").take(10)
-        val job = Job()
+        val cleanFolder = sanitizeFolder(opts.folder)
+        if (cleanFolder.isNotEmpty()) createFolder(cleanFolder)
+        val job = Job().apply { folder = cleanFolder }
         jobs[id] = job
         DownloadService.start(app)
         thread(isDaemon = true) {
             try {
-                runJob(id, job, url, mode, height, abr)
+                runJob(id, job, url, mode, height, abr, opts, cleanFolder)
             } finally {
                 if (jobs.values.none { it.status == "running" }) DownloadService.stop(app)
             }
@@ -210,6 +263,8 @@ object Engine {
         .put("eta", job.eta ?: JSONObject.NULL)
         .put("stage", job.stage)
         .put("file", job.file ?: JSONObject.NULL)
+        .put("uri", job.uri ?: JSONObject.NULL)
+        .put("folder", job.folder)
         .put("error", job.error ?: JSONObject.NULL)
 
     private val pctRe = Regex("""\[download\]\s+([\d.]+)%""")
@@ -259,7 +314,16 @@ object Engine {
         job.stage = s
     }
 
-    private fun runJob(id: String, job: Job, url: String, mode: String, height: String, abr: String) {
+    private fun runJob(
+        id: String,
+        job: Job,
+        url: String,
+        mode: String,
+        height: String,
+        abr: String,
+        opts: Opts,
+        folder: String
+    ) {
         val dir = File(app.externalCacheDir ?: app.cacheDir, "jobs/$id")
         try {
             awaitReady()
@@ -267,6 +331,13 @@ object Engine {
             val req = YoutubeDLRequest(url)
             req.addOption("--no-playlist")
             req.addOption("--newline")
+            common(req, opts.proxy, opts.smartDns)
+            if (opts.fast) req.addOption("--concurrent-fragments", "4")
+            if (opts.subs) {
+                req.addOption("--write-subs")
+                req.addOption("--sub-langs", "en.*,bn.*")
+                req.addOption("--embed-subs")
+            }
             req.addOption("-o", dir.absolutePath + "/%(title).80B [%(id)s].%(ext)s")
             if (mode == "audio") {
                 req.addOption("-f", "bestaudio/best")
@@ -296,8 +367,11 @@ object Engine {
                 ?: throw RuntimeException("Download finished but the file was not found")
 
             setStage(job, "Saving to Downloads")
-            val name = saveToDownloads(done)
-            job.update(name)
+            val size = done.length()
+            val savedUri = saveToDownloads(done, folder)
+            addHistory(done.name, savedUri, size, mode, folder)
+            job.uri = savedUri.toString()
+            job.update(done.name)
         } catch (e: Throwable) {
             if (job.cancel) {
                 job.status = "cancelled"
@@ -324,13 +398,19 @@ object Engine {
         MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase())
             ?: "application/octet-stream"
 
-    /** Copies the finished file into the public Downloads/DeshiDownloader folder. Returns its name. */
-    private fun saveToDownloads(src: File): String {
+    private fun relPath(folder: String): String {
+        val f = sanitizeFolder(folder)
+        return if (f.isEmpty()) Environment.DIRECTORY_DOWNLOADS + "/" + SAVE_FOLDER
+        else Environment.DIRECTORY_DOWNLOADS + "/" + SAVE_FOLDER + "/" + f
+    }
+
+    /** Copies the finished file into Downloads/DeshiDownloader[/folder]. Returns its MediaStore Uri. */
+    private fun saveToDownloads(src: File, folder: String): Uri {
         val resolver = app.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, src.name)
             put(MediaStore.MediaColumns.MIME_TYPE, mimeOf(src.name))
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/" + SAVE_FOLDER)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, relPath(folder))
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
@@ -339,10 +419,144 @@ object Engine {
         val fin = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
         resolver.update(uri, fin, null, null)
         files[src.name] = uri
-        return src.name
+        return uri
     }
 
     fun mime(name: String) = mimeOf(name)
+
+    // ----------------------------------------------------------------- shared options
+    fun cookiesFile() = File(app.filesDir, "cookies.txt")
+
+    private fun common(req: YoutubeDLRequest, proxy: String, smartDns: Boolean) {
+        if (proxy.isNotBlank()) {
+            req.addOption("--proxy", proxy.trim())
+        } else if (smartDns) {
+            val port = DohProxy.ensureStarted()
+            req.addOption("--proxy", "http://127.0.0.1:$port")
+        }
+        val cf = cookiesFile()
+        if (cf.isFile && cf.length() > 0) req.addOption("--cookies", cf.absolutePath)
+    }
+
+    // ----------------------------------------------------------------- folders
+    private fun foldersFile() = File(app.filesDir, "folders.json")
+
+    @Synchronized
+    fun folders(): JSONArray {
+        val arr = try {
+            JSONArray(foldersFile().readText())
+        } catch (_: Exception) {
+            JSONArray()
+        }
+        return arr
+    }
+
+    @Synchronized
+    fun createFolder(raw: String): JSONArray {
+        val name = sanitizeFolder(raw)
+        val arr = folders()
+        if (name.isEmpty()) return arr
+        for (i in 0 until arr.length()) {
+            if (arr.optString(i).equals(name, ignoreCase = true)) return arr
+        }
+        arr.put(name)
+        foldersFile().writeText(arr.toString())
+        return arr
+    }
+
+    @Synchronized
+    fun moveToFolder(i: Int, rawFolder: String): Boolean {
+        val arr = history()
+        if (i < 0 || i >= arr.length()) return false
+        val item = arr.getJSONObject(i)
+        val target = sanitizeFolder(rawFolder)
+        if (target.isNotEmpty()) createFolder(target)
+        val uri = Uri.parse(item.getString("uri"))
+        try {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.RELATIVE_PATH, relPath(target))
+            }
+            app.contentResolver.update(uri, values, null, null)
+        } catch (_: Exception) {
+        }
+        item.put("folder", target)
+        histFile().writeText(arr.toString())
+        return true
+    }
+
+    // ----------------------------------------------------------------- thumbnails
+    fun thumbnailBytes(i: Int): ByteArray? {
+        val arr = history()
+        if (i < 0 || i >= arr.length()) return null
+        val item = arr.getJSONObject(i)
+        if (item.optString("mode") == "audio") return null
+        val uriStr = item.optString("uri")
+        if (uriStr.isBlank()) return null
+
+        val cacheDir = File(app.cacheDir, "thumbs").apply { mkdirs() }
+        val key = UUID.nameUUIDFromBytes(uriStr.toByteArray()).toString() + ".jpg"
+        val cached = File(cacheDir, key)
+        if (cached.isFile && cached.length() > 0) return cached.readBytes()
+
+        return try {
+            val bmp = app.contentResolver.loadThumbnail(Uri.parse(uriStr), Size(320, 180), null)
+            val baos = ByteArrayOutputStream()
+            bmp.compress(Bitmap.CompressFormat.JPEG, 82, baos)
+            bmp.recycle()
+            val bytes = baos.toByteArray()
+            cached.writeBytes(bytes)
+            bytes
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    // ----------------------------------------------------------------- history / library
+    private fun histFile() = File(app.filesDir, "history.json")
+
+    @Synchronized
+    fun history(): JSONArray = try {
+        JSONArray(histFile().readText())
+    } catch (_: Exception) {
+        JSONArray()
+    }
+
+    @Synchronized
+    private fun addHistory(name: String, uri: Uri, size: Long, mode: String, folder: String) {
+        val arr = history()
+        val out = JSONArray()
+        out.put(
+            JSONObject()
+                .put("name", name)
+                .put("uri", uri.toString())
+                .put("size", size)
+                .put("ts", System.currentTimeMillis())
+                .put("mode", mode)
+                .put("folder", folder)
+        )
+        for (i in 0 until minOf(arr.length(), 199)) out.put(arr.get(i))
+        histFile().writeText(out.toString())
+    }
+
+    @Synchronized
+    fun historyClear() {
+        histFile().delete()
+    }
+
+    @Synchronized
+    fun historyRemove(i: Int, deleteFile: Boolean) {
+        val arr = history()
+        if (i < 0 || i >= arr.length()) return
+        if (deleteFile) {
+            try {
+                app.contentResolver.delete(Uri.parse(arr.getJSONObject(i).getString("uri")), null, null)
+            } catch (_: Exception) {
+            }
+        }
+        val out = JSONArray()
+        for (k in 0 until arr.length()) if (k != i) out.put(arr.get(k))
+        histFile().writeText(out.toString())
+    }
 
     // ----------------------------------------------------------------- engine updates
     fun currentVersion(): String = try {
