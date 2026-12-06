@@ -1,0 +1,164 @@
+package com.streetzone.deshidownloader
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ClipboardManager
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import org.json.JSONObject
+
+class MainActivity : Activity() {
+
+    private lateinit var root: FrameLayout
+    private lateinit var web: WebView
+    private var customView: View? = null
+    private var customCb: WebChromeClient.CustomViewCallback? = null
+    @Volatile private var pendingUrl: String? = null
+    private var pageLoaded = false
+
+    @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Engine.init(this)
+
+        root = FrameLayout(this)
+        web = WebView(this)
+        web.setBackgroundColor(0xFF0B0D12.toInt())
+        root.addView(web, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        setContentView(root)
+
+        web.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            mediaPlaybackRequiresUserGesture = false
+            allowFileAccess = false
+        }
+        web.addJavascriptInterface(Bridge(), "AndroidApp")
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                if (request.url.host == "127.0.0.1") return false
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, request.url))
+                } catch (_: Exception) {
+                }
+                return true
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                pageLoaded = true
+            }
+        }
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+                if (customView != null) {
+                    callback.onCustomViewHidden()
+                    return
+                }
+                customView = view
+                customCb = callback
+                web.visibility = View.GONE
+                root.addView(view, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                @Suppress("DEPRECATION")
+                window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            }
+
+            override fun onHideCustomView() {
+                hideCustomView()
+            }
+        }
+
+        handleIntent(intent)
+        web.loadUrl("http://127.0.0.1:${Engine.PORT}/")
+
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+        // page is already open: hand the link over right away
+        val u = pendingUrl
+        if (u != null && pageLoaded) {
+            pendingUrl = null
+            web.evaluateJavascript("window.__incoming && window.__incoming(${JSONObject.quote(u)})", null)
+        }
+    }
+
+    /** A link shared from another app (Share -> Deshi Downloader). */
+    private fun handleIntent(i: Intent?) {
+        if (i?.action != Intent.ACTION_SEND) return
+        val t = i.getStringExtra(Intent.EXTRA_TEXT) ?: return
+        val m = Regex("""https?://\S+""").find(t)
+        pendingUrl = m?.value ?: t.trim()
+    }
+
+    private fun hideCustomView() {
+        val v = customView ?: return
+        root.removeView(v)
+        customView = null
+        web.visibility = View.VISIBLE
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+        customCb?.onCustomViewHidden()
+        customCb = null
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (customView != null) hideCustomView() else super.onBackPressed()
+    }
+
+    override fun onDestroy() {
+        web.destroy()
+        super.onDestroy()
+    }
+
+    /** Functions the web page can call as window.AndroidApp.* */
+    inner class Bridge {
+        @JavascriptInterface
+        fun getClipboard(): String {
+            val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+            val clip = cm.primaryClip
+            if (clip == null || clip.itemCount == 0) return ""
+            return clip.getItemAt(0).coerceToText(this@MainActivity)?.toString() ?: ""
+        }
+
+        @JavascriptInterface
+        fun takePending(): String {
+            val p = pendingUrl ?: ""
+            pendingUrl = null
+            return p
+        }
+
+        @JavascriptInterface
+        fun openFile(name: String) {
+            val uri: Uri = Engine.files[name] ?: return
+            runOnUiThread {
+                try {
+                    val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri, Engine.mime(name))
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    startActivity(Intent.createChooser(i, "Open with"))
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+}
