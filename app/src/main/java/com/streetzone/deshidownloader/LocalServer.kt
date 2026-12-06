@@ -3,6 +3,7 @@ package com.streetzone.deshidownloader
 import android.content.Context
 import android.os.ParcelFileDescriptor
 import fi.iki.elonen.NanoHTTPD
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.FileInputStream
@@ -44,6 +45,7 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                 path == "/update-check" -> json(Engine.updateCheck())
                 path == "/update" -> json(JSONObject().put("message", Engine.updateEngine()))
                 path == "/info" -> json(Engine.getInfo(p("url"), p("proxy"), p("dns") == "1"))
+                path == "/playlist-info" -> json(Engine.getPlaylistInfo(p("url"), p("proxy"), p("dns") == "1"))
                 path == "/start" -> json(
                     JSONObject().put(
                         "id", Engine.startJob(
@@ -53,11 +55,32 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                                 fast = p("fast") == "1",
                                 subs = p("subs") == "1",
                                 smartDns = p("dns") == "1",
-                                folder = p("folder")
-                            )
+                                folder = p("folder"),
+                                limitRate = p("limit"),
+                                retries = p("retries", "1").toIntOrNull() ?: 1
+                            ),
+                            p("title")
                         )
                     )
                 )
+                path == "/bulk-start" -> {
+                    val rawUrls = p("urls").lines().map { it.trim() }.filter { it.startsWith("http") }
+                    val ids = JSONArray()
+                    val opts = Engine.Opts(
+                        proxy = p("proxy"),
+                        fast = p("fast") == "1",
+                        subs = p("subs") == "1",
+                        smartDns = p("dns") == "1",
+                        folder = p("folder"),
+                        limitRate = p("limit"),
+                        retries = p("retries", "1").toIntOrNull() ?: 1
+                    )
+                    for (u in rawUrls) {
+                        ids.put(Engine.startJob(u, p("mode", "video"), p("height"), p("abr", "192"), opts))
+                    }
+                    json(JSONObject().put("ids", ids).put("count", ids.length()))
+                }
+                path == "/jobs" -> json(JSONObject().put("items", Engine.allJobs()))
                 path == "/progress" -> {
                     val job = Engine.jobs[p("id")]
                     if (job == null) json(JSONObject().put("status", "error").put("error", "unknown job"))
@@ -76,6 +99,12 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                     Engine.historyRemove(p("i", "-1").toIntOrNull() ?: -1, p("del") == "1")
                     json(JSONObject().put("ok", true))
                 }
+                path == "/history-rename" -> {
+                    val ok = Engine.renameHistory(p("i", "-1").toIntOrNull() ?: -1, p("name"))
+                    json(JSONObject().put("ok", ok))
+                }
+                path == "/convert-mp3" -> json(Engine.convertToMp3(p("i", "-1").toIntOrNull() ?: -1))
+                path == "/trim" -> json(Engine.trimClip(p("i", "-1").toIntOrNull() ?: -1, p("start"), p("end")))
                 path == "/folders" -> json(JSONObject().put("items", Engine.folders()))
                 path == "/folder-create" -> json(JSONObject().put("items", Engine.createFolder(p("name"))))
                 path == "/folder-move" -> {
@@ -105,7 +134,6 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
         }
     }
 
-    // ------------------------------------------------------------ saved file (with Range support)
     private class RangeStream(private val pfd: ParcelFileDescriptor, start: Long, private var left: Long) :
         InputStream() {
         private val fis = FileInputStream(pfd.fileDescriptor).also { it.channel.position(start) }
@@ -169,7 +197,6 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
         return resp
     }
 
-    // ------------------------------------------------------------ preview proxy
     private class ConnStream(private val c: HttpURLConnection, private val s: InputStream) : InputStream() {
         override fun read(): Int = s.read()
         override fun read(b: ByteArray, off: Int, len: Int): Int = s.read(b, off, len)
@@ -182,7 +209,6 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
         }
     }
 
-    /** Relays a remote stream (with the right headers) so the preview player can play it. */
     private fun proxy(session: IHTTPSession, token: String, target: String): NanoHTTPD.Response {
         val headers = Engine.streams[token]
         if (headers == null || !(target.startsWith("http://") || target.startsWith("https://")))

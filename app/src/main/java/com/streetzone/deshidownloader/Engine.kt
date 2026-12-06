@@ -22,10 +22,11 @@ import java.util.TreeMap
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
-/** Core download, Smart DNS, folder, thumbnail, and history engine. */
+/** Core download, concurrent queue, playlist, Smart DNS, folder, FFmpeg tools, and history engine. */
 object Engine {
     const val PORT = 18080
     const val SAVE_FOLDER = "DeshiDownloader"
@@ -36,8 +37,10 @@ object Engine {
     @Volatile private var initError: String? = null
     private var server: LocalServer? = null
 
+    private val queuePool = Executors.newFixedThreadPool(3)
     val jobs = ConcurrentHashMap<String, Job>()
-    val files = ConcurrentHashMap<String, Uri>()          // saved file name -> MediaStore uri
+    val jobOrder = Collections.synchronizedList(mutableListOf<String>())
+    val files = ConcurrentHashMap<String, Uri>()
     val streams: MutableMap<String, Map<String, String>> = Collections.synchronizedMap(
         object : LinkedHashMap<String, Map<String, String>>() {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Map<String, String>>?): Boolean =
@@ -50,15 +53,18 @@ object Engine {
         val fast: Boolean = true,
         val subs: Boolean = false,
         val smartDns: Boolean = false,
-        val folder: String = ""
+        val folder: String = "",
+        val limitRate: String = "",
+        val retries: Int = 1
     )
 
-    class Job {
-        @Volatile var status = "running"
+    class Job(val id: String, val url: String, val mode: String) {
+        @Volatile var status = "queued"
         @Volatile var percent = 0.0
         @Volatile var speed: Double? = null
         @Volatile var eta: Long? = null
-        @Volatile var stage = "Starting"
+        @Volatile var stage = "Queued"
+        @Volatile var title: String = url
         @Volatile var file: String? = null
         @Volatile var uri: String? = null
         @Volatile var folder: String = ""
@@ -66,6 +72,7 @@ object Engine {
         @Volatile var expected = 0
         @Volatile var destinations = 0
         @Volatile var cancel = false
+        val createdAt = System.currentTimeMillis()
     }
 
     @Synchronized
@@ -95,7 +102,6 @@ object Engine {
         initError?.let { throw RuntimeException("Engine failed to start: $it") }
     }
 
-    // ----------------------------------------------------------------- helpers
     private fun JSONObject.str(k: String): String? = if (isNull(k)) null else optString(k)
 
     private fun isNone(f: JSONObject, k: String): Boolean = f.isNull(k) || f.optString(k) == "none"
@@ -111,7 +117,7 @@ object Engine {
         return if (s.equals("General", ignoreCase = true) || s.equals(SAVE_FOLDER, ignoreCase = true)) "" else s
     }
 
-    // ----------------------------------------------------------------- info
+    // ----------------------------------------------------------------- single & playlist info
     fun getInfo(url: String, proxy: String = "", smartDns: Boolean = false): JSONObject {
         awaitReady()
         val req = YoutubeDLRequest(url)
@@ -187,12 +193,56 @@ object Engine {
             .put("preview", pickPreview(d, formats) ?: JSONObject.NULL)
     }
 
+    fun getPlaylistInfo(url: String, proxy: String = "", smartDns: Boolean = false): JSONObject {
+        awaitReady()
+        val req = YoutubeDLRequest(url)
+        req.addOption("--flat-playlist")
+        req.addOption("--dump-single-json")
+        req.addOption("--no-warnings")
+        req.addOption("--skip-download")
+        common(req, proxy, smartDns)
+        val out = try {
+            YoutubeDL.getInstance().execute(req, null, null).out
+        } catch (e: Exception) {
+            throw RuntimeException(clean(e))
+        }
+        val line = out.lineSequence().lastOrNull { it.trimStart().startsWith("{") }
+            ?: throw RuntimeException("No playlist found at this link")
+        val d = JSONObject(line)
+        val rawEntries = d.optJSONArray("entries") ?: JSONArray()
+        val entries = JSONArray()
+        for (i in 0 until rawEntries.length()) {
+            val e = rawEntries.optJSONObject(i) ?: continue
+            val videoUrl = e.str("url") ?: e.str("webpage_url") ?: continue
+            val fullUrl = if (videoUrl.startsWith("http")) videoUrl else "https://www.youtube.com/watch?v=$videoUrl"
+            entries.put(
+                JSONObject()
+                    .put("title", e.str("title") ?: "Video ${i + 1}")
+                    .put("url", fullUrl)
+                    .put("duration", if (e.isNull("duration")) JSONObject.NULL else e.optDouble("duration"))
+                    .put("uploader", e.str("uploader") ?: e.str("channel") ?: JSONObject.NULL)
+            )
+        }
+        if (entries.length() == 0) {
+            // Single video fallback
+            entries.put(
+                JSONObject()
+                    .put("title", d.str("title") ?: url)
+                    .put("url", d.str("webpage_url") ?: url)
+                    .put("duration", if (d.isNull("duration")) JSONObject.NULL else d.optDouble("duration"))
+                    .put("uploader", d.str("uploader") ?: JSONObject.NULL)
+            )
+        }
+        return JSONObject()
+            .put("title", d.str("title") ?: "Playlist")
+            .put("entries", entries)
+    }
+
     private fun better(a: IntArray, b: IntArray): Boolean {
         for (i in a.indices) if (a[i] != b[i]) return a[i] > b[i]
         return false
     }
 
-    /** Choose a stream the web player can play (video + audio in one file). */
     private fun pickPreview(d: JSONObject, formats: JSONArray): JSONObject? {
         var best: JSONObject? = null
         var bestScore = intArrayOf()
@@ -229,27 +279,63 @@ object Engine {
         return JSONObject().put("src", src).put("hls", hls)
     }
 
-    // ----------------------------------------------------------------- download jobs
-    fun startJob(url: String, mode: String, height: String, abr: String, opts: Opts = Opts()): String {
+    // ----------------------------------------------------------------- concurrent download queue
+    fun startJob(
+        url: String,
+        mode: String,
+        height: String,
+        abr: String,
+        opts: Opts = Opts(),
+        titleHint: String = ""
+    ): String {
         val id = UUID.randomUUID().toString().replace("-", "").take(10)
         val cleanFolder = sanitizeFolder(opts.folder)
         if (cleanFolder.isNotEmpty()) createFolder(cleanFolder)
-        val job = Job().apply { folder = cleanFolder }
+        val job = Job(id, url, mode).apply {
+            folder = cleanFolder
+            if (titleHint.isNotBlank()) title = titleHint
+        }
         jobs[id] = job
+        synchronized(jobOrder) {
+            jobOrder.add(0, id)
+            while (jobOrder.size > 40) {
+                val old = jobOrder.removeAt(jobOrder.size - 1)
+                if (jobs[old]?.status !in listOf("running", "queued")) jobs.remove(old)
+            }
+        }
         DownloadService.start(app)
-        thread(isDaemon = true) {
+        queuePool.execute {
+            if (job.cancel) {
+                job.status = "cancelled"
+                job.stage = "Cancelled"
+                checkStopService()
+                return@execute
+            }
+            job.status = "running"
+            job.stage = "Starting"
             try {
-                runJob(id, job, url, mode, height, abr, opts, cleanFolder)
+                runJobWithRetry(id, job, url, mode, height, abr, opts, cleanFolder)
             } finally {
-                if (jobs.values.none { it.status == "running" }) DownloadService.stop(app)
+                checkStopService()
             }
         }
         return id
     }
 
+    private fun checkStopService() {
+        if (jobs.values.none { it.status == "running" || it.status == "queued" }) {
+            DownloadService.stop(app)
+        }
+    }
+
     fun cancelJob(id: String) {
         val job = jobs[id] ?: return
         job.cancel = true
+        if (job.status == "queued") {
+            job.status = "cancelled"
+            job.stage = "Cancelled"
+            checkStopService()
+        }
         try {
             YoutubeDL.getInstance().destroyProcessById(id)
         } catch (_: Throwable) {
@@ -257,6 +343,10 @@ object Engine {
     }
 
     fun publicJob(job: Job): JSONObject = JSONObject()
+        .put("id", job.id)
+        .put("url", job.url)
+        .put("title", job.title)
+        .put("mode", job.mode)
         .put("status", job.status)
         .put("percent", job.percent)
         .put("speed", job.speed ?: JSONObject.NULL)
@@ -267,6 +357,16 @@ object Engine {
         .put("folder", job.folder)
         .put("error", job.error ?: JSONObject.NULL)
 
+    fun allJobs(): JSONArray {
+        val out = JSONArray()
+        val ids = synchronized(jobOrder) { jobOrder.toList() }
+        for (id in ids) {
+            val j = jobs[id] ?: continue
+            out.put(publicJob(j))
+        }
+        return out
+    }
+
     private val pctRe = Regex("""\[download\]\s+([\d.]+)%""")
     private val speedRe = Regex("""at\s+([\d.]+)\s*([KMG]?i?B)/s""")
     private val destRe = Regex("""^\[download\] Destination: (.+)$""")
@@ -275,6 +375,8 @@ object Engine {
     private fun onLine(job: Job, raw: String, eta: Long) {
         val l = raw.trim()
         destRe.find(l)?.let { m ->
+            val fname = File(m.groupValues[1]).name
+            if (job.title == job.url && fname.isNotBlank()) job.title = fname
             if (job.destinations == 0) job.expected = if (fmtRe.containsMatchIn(m.groupValues[1])) 2 else 1
             job.destinations++
             return
@@ -314,7 +416,48 @@ object Engine {
         job.stage = s
     }
 
-    private fun runJob(
+    private fun runJobWithRetry(
+        id: String,
+        job: Job,
+        url: String,
+        mode: String,
+        height: String,
+        abr: String,
+        opts: Opts,
+        folder: String
+    ) {
+        val maxAttempts = (opts.retries.coerceIn(0, 3)) + 1
+        var lastErr: Throwable? = null
+        for (attempt in 1..maxAttempts) {
+            if (job.cancel) {
+                job.status = "cancelled"
+                job.stage = "Cancelled"
+                return
+            }
+            if (attempt > 1) {
+                job.destinations = 0
+                job.expected = 0
+                job.percent = 0.0
+                job.stage = "Retrying ($attempt/$maxAttempts)..."
+                try { Thread.sleep(2000) } catch (_: InterruptedException) {}
+            }
+            try {
+                runSingleAttempt(id, job, url, mode, height, abr, opts, folder)
+                return
+            } catch (e: Throwable) {
+                lastErr = e
+                if (job.cancel) {
+                    job.status = "cancelled"
+                    job.stage = "Cancelled"
+                    return
+                }
+            }
+        }
+        job.status = "error"
+        job.error = clean(lastErr ?: RuntimeException("Download failed"))
+    }
+
+    private fun runSingleAttempt(
         id: String,
         job: Job,
         url: String,
@@ -333,6 +476,7 @@ object Engine {
             req.addOption("--newline")
             common(req, opts.proxy, opts.smartDns)
             if (opts.fast) req.addOption("--concurrent-fragments", "4")
+            if (opts.limitRate.isNotBlank()) req.addOption("--limit-rate", opts.limitRate.trim())
             if (opts.subs) {
                 req.addOption("--write-subs")
                 req.addOption("--sub-langs", "en.*,bn.*")
@@ -372,14 +516,6 @@ object Engine {
             addHistory(done.name, savedUri, size, mode, folder)
             job.uri = savedUri.toString()
             job.update(done.name)
-        } catch (e: Throwable) {
-            if (job.cancel) {
-                job.status = "cancelled"
-                job.stage = "Cancelled"
-            } else {
-                job.status = "error"
-                job.error = clean(e)
-            }
         } finally {
             dir.deleteRecursively()
         }
@@ -387,6 +523,7 @@ object Engine {
 
     private fun Job.update(name: String) {
         file = name
+        title = name
         percent = 100.0
         stage = "Done"
         speed = null
@@ -404,7 +541,6 @@ object Engine {
         else Environment.DIRECTORY_DOWNLOADS + "/" + SAVE_FOLDER + "/" + f
     }
 
-    /** Copies the finished file into Downloads/DeshiDownloader[/folder]. Returns its MediaStore Uri. */
     private fun saveToDownloads(src: File, folder: String): Uri {
         val resolver = app.contentResolver
         val values = ContentValues().apply {
@@ -423,6 +559,96 @@ object Engine {
     }
 
     fun mime(name: String) = mimeOf(name)
+
+    // ----------------------------------------------------------------- FFmpeg tools (MP3 extract & Trim)
+    private fun findFfmpegBinary(): File? {
+        val candidates = listOf(
+            app.noBackupFilesDir,
+            app.filesDir,
+            File(app.applicationInfo.nativeLibraryDir)
+        )
+        for (root in candidates) {
+            if (!root.exists()) continue
+            val direct = File(root, "libffmpeg.so")
+            if (direct.isFile) return direct
+            val found = root.walkTopDown().maxDepth(6).firstOrNull {
+                it.isFile && (it.name == "ffmpeg" || it.name == "libffmpeg.so") && it.canExecute()
+            }
+            if (found != null) return found
+        }
+        return null
+    }
+
+    private fun runFfmpeg(args: List<String>) {
+        awaitReady()
+        val bin = findFfmpegBinary() ?: throw RuntimeException("FFmpeg binary not found")
+        val cmd = mutableListOf(bin.absolutePath)
+        cmd.addAll(args)
+        val pb = ProcessBuilder(cmd)
+        val libs = listOfNotNull(
+            bin.parentFile?.parentFile?.let { File(it, "lib").absolutePath },
+            app.applicationInfo.nativeLibraryDir
+        ).joinToString(":")
+        pb.environment()["LD_LIBRARY_PATH"] = libs
+        pb.redirectErrorStream(true)
+        val proc = pb.start()
+        val out = proc.inputStream.bufferedReader().readText()
+        val code = proc.waitFor()
+        if (code != 0) throw RuntimeException("FFmpeg failed: " + out.takeLast(200))
+    }
+
+    fun convertToMp3(i: Int): JSONObject {
+        val arr = history()
+        if (i < 0 || i >= arr.length()) throw RuntimeException("Item not found")
+        val item = arr.getJSONObject(i)
+        val uri = Uri.parse(item.getString("uri"))
+        val origName = item.getString("name")
+        val base = origName.substringBeforeLast('.', origName)
+        val folder = item.optString("folder", "")
+        val tmpDir = File(app.cacheDir, "ff_${UUID.randomUUID().toString().take(8)}").apply { mkdirs() }
+        try {
+            val inp = File(tmpDir, "in.mp4")
+            app.contentResolver.openInputStream(uri)?.use { s -> inp.outputStream().use { s.copyTo(it) } }
+                ?: throw RuntimeException("Cannot read source file")
+            val out = File(tmpDir, "$base.mp3")
+            runFfmpeg(listOf("-y", "-i", inp.absolutePath, "-vn", "-acodec", "libmp3lame", "-b:a", "192k", out.absolutePath))
+            val saved = saveToDownloads(out, folder)
+            addHistory(out.name, saved, out.length(), "audio", folder)
+            return JSONObject().put("ok", true).put("file", out.name)
+        } finally {
+            tmpDir.deleteRecursively()
+        }
+    }
+
+    fun trimClip(i: Int, startSec: String, endSec: String): JSONObject {
+        val arr = history()
+        if (i < 0 || i >= arr.length()) throw RuntimeException("Item not found")
+        val item = arr.getJSONObject(i)
+        val uri = Uri.parse(item.getString("uri"))
+        val origName = item.getString("name")
+        val ext = origName.substringAfterLast('.', "mp4")
+        val base = origName.substringBeforeLast('.', origName)
+        val folder = item.optString("folder", "")
+        val tmpDir = File(app.cacheDir, "ff_${UUID.randomUUID().toString().take(8)}").apply { mkdirs() }
+        try {
+            val inp = File(tmpDir, "in.$ext")
+            app.contentResolver.openInputStream(uri)?.use { s -> inp.outputStream().use { s.copyTo(it) } }
+                ?: throw RuntimeException("Cannot read source file")
+            val out = File(tmpDir, "${base}_clip.$ext")
+            val args = mutableListOf("-y", "-ss", startSec.ifBlank { "0" }, "-i", inp.absolutePath)
+            if (endSec.isNotBlank()) {
+                args.add("-to")
+                args.add(endSec)
+            }
+            args.addAll(listOf("-c", "copy", out.absolutePath))
+            runFfmpeg(args)
+            val saved = saveToDownloads(out, folder)
+            addHistory(out.name, saved, out.length(), item.optString("mode", "video"), folder)
+            return JSONObject().put("ok", true).put("file", out.name)
+        } finally {
+            tmpDir.deleteRecursively()
+        }
+    }
 
     // ----------------------------------------------------------------- shared options
     fun cookiesFile() = File(app.filesDir, "cookies.txt")
@@ -443,12 +669,11 @@ object Engine {
 
     @Synchronized
     fun folders(): JSONArray {
-        val arr = try {
+        return try {
             JSONArray(foldersFile().readText())
         } catch (_: Exception) {
             JSONArray()
         }
-        return arr
     }
 
     @Synchronized
@@ -536,6 +761,31 @@ object Engine {
         )
         for (i in 0 until minOf(arr.length(), 199)) out.put(arr.get(i))
         histFile().writeText(out.toString())
+    }
+
+    @Synchronized
+    fun renameHistory(i: Int, rawName: String): Boolean {
+        val arr = history()
+        if (i < 0 || i >= arr.length()) return false
+        val item = arr.getJSONObject(i)
+        val oldName = item.getString("name")
+        val ext = oldName.substringAfterLast('.', "")
+        val cleanNew = rawName.trim().replace(Regex("""[\\/:*?"<>|]+"""), "_")
+        if (cleanNew.isBlank()) return false
+        val finalName = if (ext.isNotEmpty() && !cleanNew.endsWith(".$ext", ignoreCase = true)) {
+            "$cleanNew.$ext"
+        } else cleanNew
+        val uri = Uri.parse(item.getString("uri"))
+        try {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, finalName)
+            }
+            app.contentResolver.update(uri, values, null, null)
+        } catch (_: Exception) {
+        }
+        item.put("name", finalName)
+        histFile().writeText(arr.toString())
+        return true
     }
 
     @Synchronized

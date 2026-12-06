@@ -3,8 +3,6 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// yt-dlp / ffmpeg wrapper library version. If a build ever says it cannot find this
-// version, change it to a newer one from https://central.sonatype.com (search "youtubedl-android").
 val ytdlVersion = "0.17.2"
 val media3Version = "1.4.1"
 
@@ -16,16 +14,14 @@ android {
         applicationId = "com.streetzone.deshidownloader"
         minSdk = 29
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "2.0"
         ndk {
-            // Most phones are arm64-v8a. armeabi-v7a is for old 32-bit phones.
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
     }
 
     signingConfigs {
-        // A fixed key lives in the repo so every new build can update the previous install.
         create("release") {
             storeFile = file("release.keystore")
             storePassword = "deshi123"
@@ -51,7 +47,6 @@ android {
 
     packaging {
         jniLibs {
-            // yt-dlp's python and ffmpeg binaries must be extracted to disk to run.
             useLegacyPackaging = true
         }
     }

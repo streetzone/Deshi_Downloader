@@ -1,9 +1,9 @@
 package com.streetzone.deshidownloader
 
-import android.content.ClipboardManager
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
@@ -96,7 +96,6 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleIntent(intent)
-        // page is already open: hand the link over right away
         val u = pendingUrl
         if (u != null && pageLoaded) {
             pendingUrl = null
@@ -104,7 +103,6 @@ class MainActivity : Activity() {
         }
     }
 
-    /** A link shared from another app (Share -> Deshi Downloader). */
     private fun handleIntent(i: Intent?) {
         if (i?.action != Intent.ACTION_SEND) return
         val t = i.getStringExtra(Intent.EXTRA_TEXT) ?: return
@@ -133,7 +131,6 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    /** Functions the web page can call as window.AndroidApp.* */
     inner class Bridge {
         @JavascriptInterface
         fun getClipboard(): String {
@@ -186,6 +183,25 @@ class MainActivity : Activity() {
                     .putExtra(PlayerActivity.EXTRA_URI, uriText)
                     .putExtra(PlayerActivity.EXTRA_TITLE, title.ifBlank { "Deshi Player" })
                 startActivity(i)
+            }
+        }
+
+        @JavascriptInterface
+        fun shareFile(uriText: String, name: String) {
+            val uri: Uri = try {
+                Uri.parse(uriText)
+            } catch (_: Exception) {
+                return
+            }
+            runOnUiThread {
+                try {
+                    val i = Intent(Intent.ACTION_SEND)
+                        .setType(Engine.mime(name))
+                        .putExtra(Intent.EXTRA_STREAM, uri)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    startActivity(Intent.createChooser(i, "Share"))
+                } catch (_: Exception) {
+                }
             }
         }
 
