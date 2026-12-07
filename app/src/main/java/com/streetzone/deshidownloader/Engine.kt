@@ -64,7 +64,8 @@ object Engine {
         val retries: Int = 1,
         val vault: Boolean = false,
         val incognito: Boolean = false,
-        val sponsorBlock: Boolean = false
+        val sponsorBlock: Boolean = false,
+        val embedThumb: Boolean = false
     )
 
     class Job(val id: String, val url: String, val mode: String) {
@@ -489,6 +490,7 @@ object Engine {
             if (opts.fast) req.addOption("--concurrent-fragments", "4")
             if (opts.limitRate.isNotBlank()) req.addOption("--limit-rate", opts.limitRate.trim())
             if (opts.sponsorBlock) req.addOption("--sponsorblock-remove", "sponsor,intro,outro")
+            if (opts.embedThumb) req.addOption("--embed-thumbnail")
             if (opts.subs) {
                 req.addOption("--write-subs")
                 req.addOption("--sub-langs", "en.*,bn.*")

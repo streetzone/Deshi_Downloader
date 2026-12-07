@@ -156,7 +156,7 @@ nav button.pro-tab.on{color:var(--gold2);background:#1b1810}
 <header>
   <div class="hleft">
     <div class="logo"><svg class="i" viewBox="0 0 24 24" data-ic="download"></svg></div>
-    <div><h1>Deshi Downloader</h1><div class="sub">Created by Sudip</div></div>
+    <div><h1>Deshi Downloader</h1><div class="sub">Created by Sudip · v4.3</div></div>
   </div>
   <span class="pro-chip hide" id="proHeaderBadge">Pro</span>
 </header>
@@ -313,6 +313,7 @@ nav button.pro-tab.on{color:var(--gold2);background:#1b1810}
     <div class="row2"><div><div class="t">Wi-Fi only</div><div class="d">Block downloads on mobile data</div></div><button class="sw" data-sw="wifi" type="button"></button></div>
     <div class="row2"><div><div class="t">Fast mode</div><div class="d">Download parts in parallel</div></div><button class="sw" data-sw="fast" type="button"></button></div>
     <div class="row2"><div><div class="t">Subtitles</div><div class="d">Add English/Bengali subtitles if available</div></div><button class="sw" data-sw="subs" type="button"></button></div>
+    <div class="row2"><div><div class="t">Embed thumbnail</div><div class="d">Save cover art inside MP3 &amp; MP4 files</div></div><button class="sw" data-sw="embedThumb" type="button"></button></div>
   </section>
 
   <div class="sec">Network</div>
@@ -518,7 +519,7 @@ const THEMES={
 const ACCENTS={
   cyan:['#22d3ee','#0891b2'],gold:['#d4af37','#a17c1a'],emerald:['#10b981','#059669'],violet:['#8b5cf6','#6d28d9'],rose:['#f43f5e','#be123c']
 };
-const DEF={mode:'video',quality:'best',abr:'192',auto:false,paste:false,wifi:false,fast:true,subs:false,smartDns:true,mxPlayer:true,proxy:'',theme:'obsidian',accent:'auto',limit:'',retries:'1',incognito:false,sponsorBlock:false,channel:'stable'};
+const DEF={mode:'video',quality:'best',abr:'192',auto:false,paste:false,wifi:false,fast:true,subs:false,embedThumb:true,smartDns:true,mxPlayer:true,proxy:'',theme:'obsidian',accent:'auto',limit:'',retries:'1',incognito:false,sponsorBlock:false,channel:'stable'};
 let S=Object.assign({},DEF);
 try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem('dd_settings')||'{}'));}catch(e){}
 function saveS(){try{localStorage.setItem('dd_settings',JSON.stringify(S));}catch(e){}}
@@ -769,7 +770,7 @@ async function download(){
     const q='/start?url='+encodeURIComponent(url)+'&mode='+mode+'&height='+encodeURIComponent(height)+'&abr='+abr+
       '&fast='+(S.fast?1:0)+'&subs='+(S.subs?1:0)+'&dns='+(S.smartDns?1:0)+'&proxy='+encodeURIComponent(S.proxy||'')+
       '&folder='+encodeURIComponent(folder)+'&vault='+(isVault?1:0)+'&limit='+encodeURIComponent(S.limit||'')+
-      '&retries='+encodeURIComponent(S.retries||'1')+'&incognito='+(S.incognito?1:0)+'&sb='+(S.sponsorBlock?1:0)+
+      '&retries='+encodeURIComponent(S.retries||'1')+'&incognito='+(S.incognito?1:0)+'&sb='+(S.sponsorBlock?1:0)+'&ethumb='+(S.embedThumb?1:0)+
       '&title='+encodeURIComponent((info&&info.title)||'');
     const d=await(await fetch(q)).json();
     if(d.error)throw new Error(d.error);
@@ -1089,7 +1090,7 @@ $('#bulkGo').onclick=async()=>{
   const q='/bulk-start?urls='+encodeURIComponent(urls)+'&mode='+$('#bulkMode').value+'&height='+$('#bulkQual').value+
     '&abr='+S.abr+'&fast='+(S.fast?1:0)+'&subs='+(S.subs?1:0)+'&dns='+(S.smartDns?1:0)+'&proxy='+encodeURIComponent(S.proxy||'')+
     '&limit='+encodeURIComponent(S.limit||'')+'&retries='+encodeURIComponent(S.retries||'1')+
-    '&incognito='+(S.incognito?1:0)+'&sb='+(S.sponsorBlock?1:0);
+    '&incognito='+(S.incognito?1:0)+'&sb='+(S.sponsorBlock?1:0)+'&ethumb='+(S.embedThumb?1:0);
   const d=await(await fetch(q)).json();
   $('#bulkUrls').value='';$('#mBulk').classList.add('hide');
   toast('Queued '+(d.count||0)+' downloads');go('home');pollJobs();
@@ -1121,7 +1122,7 @@ $('#plDlBtn').onclick=async()=>{
   const q='/bulk-start?urls='+encodeURIComponent(picked.join('\n'))+'&mode='+S.mode+'&height='+(S.quality==='best'?'':S.quality)+
     '&abr='+S.abr+'&fast='+(S.fast?1:0)+'&subs='+(S.subs?1:0)+'&dns='+(S.smartDns?1:0)+'&proxy='+encodeURIComponent(S.proxy||'')+
     '&limit='+encodeURIComponent(S.limit||'')+'&retries='+encodeURIComponent(S.retries||'1')+
-    '&incognito='+(S.incognito?1:0)+'&sb='+(S.sponsorBlock?1:0);
+    '&incognito='+(S.incognito?1:0)+'&sb='+(S.sponsorBlock?1:0)+'&ethumb='+(S.embedThumb?1:0);
   const d=await(await fetch(q)).json();
   $('#mPlaylist').classList.add('hide');toast('Queued '+(d.count||picked.length)+' videos');go('home');pollJobs();
 };

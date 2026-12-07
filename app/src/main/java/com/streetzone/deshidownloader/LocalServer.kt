@@ -62,7 +62,8 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                                 retries = p("retries", "1").toIntOrNull() ?: 1,
                                 vault = p("vault") == "1",
                                 incognito = p("incognito") == "1",
-                                sponsorBlock = p("sb") == "1"
+                                sponsorBlock = p("sb") == "1",
+                                embedThumb = p("ethumb") == "1"
                             ),
                             p("title")
                         )
@@ -81,7 +82,8 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                         retries = p("retries", "1").toIntOrNull() ?: 1,
                         vault = p("vault") == "1",
                         incognito = p("incognito") == "1",
-                        sponsorBlock = p("sb") == "1"
+                        sponsorBlock = p("sb") == "1",
+                        embedThumb = p("ethumb") == "1"
                     )
                     for (u in rawUrls) {
                         ids.put(Engine.startJob(u, p("mode", "video"), p("height"), p("abr", "192"), opts))

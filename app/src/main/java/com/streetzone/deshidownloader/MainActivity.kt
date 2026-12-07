@@ -21,7 +21,9 @@ import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.WebSettings
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import org.json.JSONObject
@@ -51,7 +53,9 @@ class MainActivity : Activity() {
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false
             allowFileAccess = false
+            cacheMode = WebSettings.LOAD_NO_CACHE
         }
+        web.clearCache(true)
         web.addJavascriptInterface(Bridge(), "AndroidApp")
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -88,7 +92,7 @@ class MainActivity : Activity() {
         }
 
         handleIntent(intent)
-        web.loadUrl("http://127.0.0.1:${Engine.PORT}/")
+        web.loadUrl("http://127.0.0.1:${Engine.PORT}/?v=43")
 
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED

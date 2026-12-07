@@ -77,6 +77,7 @@ class PlayerActivity : Activity() {
     private var resizeIndex = 0
     private var locked = false
     private var bgAudio = false
+    private var currentMediaUri = ""
 
     private lateinit var audioManager: AudioManager
     private var maxVolume = 15
@@ -385,11 +386,14 @@ class PlayerActivity : Activity() {
         }
 
         if (uriStr.isNotBlank()) {
+            currentMediaUri = uriStr
             val exo = ExoPlayer.Builder(this).build()
             player = exo
             playerView.player = exo
             exo.setMediaItem(MediaItem.fromUri(Uri.parse(uriStr)))
             exo.prepare()
+            val savedPos = getSharedPreferences("deshi_pos", MODE_PRIVATE).getLong(uriStr, 0L)
+            if (savedPos > 3000L) exo.seekTo(savedPos)
             exo.playWhenReady = true
         }
         scheduleHideBars()
@@ -519,6 +523,11 @@ class PlayerActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
+        player?.let { p ->
+            if (currentMediaUri.isNotBlank() && p.currentPosition > 2000L) {
+                getSharedPreferences("deshi_pos", MODE_PRIVATE).edit().putLong(currentMediaUri, p.currentPosition).apply()
+            }
+        }
         if (!bgAudio && !isInPictureInPictureMode) {
             player?.pause()
         }
