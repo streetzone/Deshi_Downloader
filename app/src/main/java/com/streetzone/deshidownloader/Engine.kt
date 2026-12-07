@@ -140,7 +140,23 @@ object Engine {
         val out = try {
             YoutubeDL.getInstance().execute(req, null, null).out
         } catch (e: Exception) {
-            throw RuntimeException(clean(e))
+            val msg = clean(e)
+            if (msg.contains("format", ignoreCase = true) || msg.contains("SABR", ignoreCase = true)) {
+                val fb = YoutubeDLRequest(url)
+                fb.addOption("--dump-single-json")
+                fb.addOption("--no-playlist")
+                fb.addOption("--no-warnings")
+                fb.addOption("--skip-download")
+                fb.addOption("--extractor-args", "youtube:player_client=android_vr,tv_embedded,mweb")
+                common(fb, proxy, smartDns)
+                try {
+                    YoutubeDL.getInstance().execute(fb, null, null).out
+                } catch (e2: Exception) {
+                    throw RuntimeException(clean(e2))
+                }
+            } else {
+                throw RuntimeException(msg)
+            }
         }
         val line = out.lineSequence().lastOrNull { it.trimStart().startsWith("{") }
             ?: throw RuntimeException("No video found at this link")
@@ -516,7 +532,35 @@ object Engine {
                 req.addOption("--merge-output-format", "mp4")
             }
 
-            YoutubeDL.getInstance().execute(req, id) { _, eta, line -> onLine(job, line, eta) }
+            try {
+                YoutubeDL.getInstance().execute(req, id) { _, eta, line -> onLine(job, line, eta) }
+            } catch (e: Throwable) {
+                val msg = clean(e)
+                if (!job.cancel && (msg.contains("format", ignoreCase = true) || msg.contains("SABR", ignoreCase = true))) {
+                    job.destinations = 0
+                    job.expected = 0
+                    job.stage = "Retrying alt client..."
+                    val fb = YoutubeDLRequest(url)
+                    fb.addOption("--no-playlist")
+                    fb.addOption("--newline")
+                    fb.addOption("--extractor-args", "youtube:player_client=android_vr,tv_embedded,mweb")
+                    common(fb, opts.proxy, opts.smartDns)
+                    if (opts.fast) fb.addOption("--concurrent-fragments", "4")
+                    if (opts.limitRate.isNotBlank()) fb.addOption("--limit-rate", opts.limitRate.trim())
+                    fb.addOption("-o", dir.absolutePath + "/%(title).80B [%(id)s].%(ext)s")
+                    if (mode == "audio") {
+                        fb.addOption("-f", "bestaudio/best")
+                        fb.addOption("-x")
+                        fb.addOption("--audio-format", "mp3")
+                    } else {
+                        fb.addOption("-f", "bestvideo*+bestaudio/best")
+                        fb.addOption("--merge-output-format", "mp4")
+                    }
+                    YoutubeDL.getInstance().execute(fb, id) { _, eta, line -> onLine(job, line, eta) }
+                } else {
+                    throw e
+                }
+            }
 
             val done = dir.listFiles()?.filter {
                 it.isFile && !it.name.endsWith(".part") && !it.name.endsWith(".ytdl") &&

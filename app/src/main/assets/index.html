@@ -174,7 +174,7 @@ nav button.pro-tab.on{color:var(--gold2);background:#1b1810}
 <header>
   <div class="hleft">
     <div class="logo"><svg class="i" viewBox="0 0 24 24" data-ic="download"></svg></div>
-    <div><h1>Deshi Downloader</h1><div class="sub">Created by Sudip · v5.0</div></div>
+    <div><h1>Deshi Downloader</h1><div class="sub">Created by Sudip · v5.1</div></div>
   </div>
   <span class="pro-chip hide" id="proHeaderBadge">Pro</span>
 </header>
@@ -284,6 +284,8 @@ nav button.pro-tab.on{color:var(--gold2);background:#1b1810}
   </div>
 
   <div class="pro-grid">
+    <div class="ptile" id="tileVideoPlayer"><span data-ic="film"></span><span>Video Player</span></div>
+    <div class="ptile" id="tileMusicPlayer"><span data-ic="music"></span><span>Music Player</span></div>
     <div class="ptile" id="tileVault"><span data-ic="lock"></span><span>Private Vault</span></div>
     <div class="ptile" id="tileSchedule"><span data-ic="clock"></span><span>Wi-Fi Schedule</span></div>
     <div class="ptile" id="tileBulk"><span data-ic="layers"></span><span>Bulk Queue</span></div>
@@ -461,6 +463,12 @@ nav button.pro-tab.on{color:var(--gold2);background:#1b1810}
   </div>
 </div></div>
 
+<!-- 8. Dedicated Video / Music Player Sheet -->
+<div class="modal hide" id="mMediaHub"><div class="mbox">
+  <div class="mhead"><h3 id="mhTitle">Video Player</h3><button class="ibtn" data-close="mMediaHub" type="button"><span data-ic="x"></span></button></div>
+  <div id="mhList"></div>
+  <div class="empty hide" id="mhEmpty" style="padding:18px 0">No files found.</div>
+</div></div>
 <!-- Themes & Skins Hub Modal -->
 <div class="modal hide" id="mThemes"><div class="mbox">
   <div class="mhead"><h3>Themes &amp; Skins</h3><button class="ibtn" data-close="mThemes" type="button"><span data-ic="x"></span></button></div>
@@ -1007,6 +1015,20 @@ async function loadProStats(){
 $('#qIncognito').onclick=()=>{S.incognito=!S.incognito;saveS();syncSettings();toast(S.incognito?'Incognito ON (no history saved)':'Incognito OFF');};
 $('#qSponsor').onclick=()=>{S.sponsorBlock=!S.sponsorBlock;saveS();syncSettings();toast(S.sponsorBlock?'SponsorBlock ON':'SponsorBlock OFF');};
 $('#qSpeed').onclick=()=>$('#mSpeed').classList.remove('hide');
+
+
+async function openMediaHub(kind){
+  $('#mhTitle').textContent=kind==='audio'?'Music Player (MP3)':'Video Player (MP4)';
+  $('#mMediaHub').classList.remove('hide');
+  const box=$('#mhList');box.innerHTML='';
+  let d;try{d=await(await fetch('/history')).json();}catch(e){return;}
+  const all=d.items||[];
+  const filtered=all.map((it,i)=>({it,i})).filter(x=>kind==='audio'?(x.it.mode==='audio'):(x.it.mode!=='audio'));
+  $('#mhEmpty').classList.toggle('hide',filtered.length>0);
+  filtered.forEach(x=>box.appendChild(renderMediaRow(x.it,x.i,()=>openMediaHub(kind))));
+}
+$('#tileVideoPlayer').onclick=()=>openMediaHub('video');
+$('#tileMusicPlayer').onclick=()=>openMediaHub('audio');
 
 $('#tileVault').onclick=()=>{bioAutoPrompted=false;$('#mVault').classList.remove('hide');loadVaultState();};
 $('#tileSchedule').onclick=()=>{$('#mSchedule').classList.remove('hide');loadSchedules();};

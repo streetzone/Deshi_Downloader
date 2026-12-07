@@ -178,6 +178,15 @@ class BrowserActivity : Activity() {
                 return super.shouldInterceptRequest(view, request)
             }
 
+            override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
+                super.doUpdateVisitedHistory(view, url, isReload)
+                if (!url.isNullOrBlank() && !url.startsWith("about:") && !url.startsWith("https://deshi.local")) {
+                    currentUrl = url
+                    if (!urlInput.hasFocus()) urlInput.setText(url)
+                    detectedStreamUrl = ""
+                }
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 if (!url.isNullOrBlank() && !url.startsWith("about:") && !url.startsWith("https://deshi.local")) {
                     currentUrl = url
@@ -380,12 +389,21 @@ class BrowserActivity : Activity() {
     }
 
     private fun openDownloadSheet() {
-        val u = currentUrl.ifBlank { web.url ?: "" }
+        val liveUrl = web.url?.takeIf { it.startsWith("http") && !it.startsWith("https://deshi.local") }
+        val u = liveUrl ?: currentUrl
         if (!u.startsWith("http")) {
             Toast.makeText(this, "Open a video page first", Toast.LENGTH_SHORT).show()
             return
         }
-        saveCookiesForUrl(u, silent = true)
+        currentUrl = u
+        urlInput.setText(u)
+        val low = u.lowercase()
+        if ((low.contains("youtube.com") || low.contains("youtu.be")) &&
+            !low.contains("watch?v=") && !low.contains("/shorts/") && !low.contains("youtu.be/") && !low.contains("/playlist")
+        ) {
+            Toast.makeText(this, "Tap a specific video or Short first", Toast.LENGTH_SHORT).show()
+            return
+        }
         activeAnalyzeUrl = u
         activeTitleHint = web.title ?: u
         selectedMode = "video"

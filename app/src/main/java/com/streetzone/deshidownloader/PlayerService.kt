@@ -102,7 +102,7 @@ class PlayerService : Service() {
 
     private fun createChannel() {
         val nm = getSystemService(NotificationManager::class.java)
-        val ch = NotificationChannel(CHANNEL_ID, "Media Player", NotificationManager.IMPORTANCE_LOW).apply {
+        val ch = NotificationChannel(CHANNEL_ID, "Media Player", NotificationManager.IMPORTANCE_DEFAULT).apply { setSound(null, null); enableVibration(false) }.apply {
             description = "Playback controls for Deshi Player"
             setShowBadge(false)
         }
@@ -171,6 +171,8 @@ class PlayerService : Service() {
 
         val notif = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_download)
+            .setSilent(true)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentTitle(currentTitle.ifBlank { "Deshi Player" })
             .setContentText(if (isPlaying) "Playing · Tap to open player" else "Paused · Tap to open player")
             .setContentIntent(reopen)
@@ -189,6 +191,13 @@ class PlayerService : Service() {
             .build()
 
         startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (!bgAudioEnabled || exoPlayer?.isPlaying != true) {
+            stopPlayback(this)
+        }
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
@@ -233,6 +242,9 @@ class PlayerService : Service() {
 
             currentUri = uriStr
             currentTitle = titleStr.ifBlank { "Deshi Player" }
+            if (titleStr.endsWith(".mp3", ignoreCase = true) || titleStr.endsWith(".m4a", ignoreCase = true)) {
+                bgAudioEnabled = true
+            }
             currentArt = makeFallbackArt()
             loadArtAsync(app, uriStr)
 
