@@ -141,7 +141,7 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                         "image/jpeg",
                         ByteArrayInputStream(bytes),
                         bytes.size.toLong()
-                    ).also { it.addHeader("Cache-Control", "max-age=86400") }
+                    ).also { it.addHeader("Cache-Control", "no-store") }
                 }
                 // Vault endpoints
                 path == "/vault-status" -> json(
@@ -167,7 +167,7 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                         "image/jpeg",
                         ByteArrayInputStream(bytes),
                         bytes.size.toLong()
-                    )
+                    ).also { it.addHeader("Cache-Control", "no-store") }
                 }
                 path.startsWith("/vault-file/") -> {
                     val name = File(path.removePrefix("/vault-file/")).name

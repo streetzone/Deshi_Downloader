@@ -722,7 +722,8 @@ object Engine {
     }
 
     @Synchronized
-    private fun saveToVault(src: File, mode: String) {
+    private fun saveToVault(src: File, mode: String, displayName: String = src.name) {
+        val cleanName = displayName.ifBlank { src.name }
         val storedName = UUID.randomUUID().toString().replace("-", "") + ".vault"
         val dst = File(vaultDir(), storedName)
         src.inputStream().use { inp -> dst.outputStream().use { inp.copyTo(it, 256 * 1024) } }
@@ -730,14 +731,14 @@ object Engine {
         val out = JSONArray()
         out.put(
             JSONObject()
-                .put("name", src.name)
+                .put("name", cleanName)
                 .put("stored", storedName)
                 .put("size", dst.length())
                 .put("ts", System.currentTimeMillis())
                 .put("mode", mode)
         )
         for (i in 0 until arr.length()) {
-            if (arr.getJSONObject(i).optString("name") != src.name) out.put(arr.get(i))
+            if (arr.getJSONObject(i).optString("name") != cleanName) out.put(arr.get(i))
         }
         vaultIndexFile().writeText(out.toString())
     }
@@ -755,7 +756,7 @@ object Engine {
         try {
             app.contentResolver.openInputStream(uri)?.use { inp -> tmp.outputStream().use { inp.copyTo(it, 256 * 1024) } }
                 ?: return JSONObject().put("ok", false)
-            saveToVault(tmp, mode)
+            saveToVault(tmp, mode, name)
             var deleted = false
             try {
                 deleted = app.contentResolver.delete(uri, null, null) > 0
@@ -803,7 +804,8 @@ object Engine {
         if (i < 0 || i >= arr.length()) return null
         val item = arr.getJSONObject(i)
         if (item.optString("mode") == "audio") return null
-        val f = vaultFile(item.getString("name")) ?: return null
+        val stored = item.optString("stored", item.getString("name"))
+        val f = File(vaultDir(), stored).takeIf { it.isFile } ?: vaultFile(item.getString("name")) ?: return null
         val mmr = MediaMetadataRetriever()
         return try {
             mmr.setDataSource(f.absolutePath)
@@ -985,16 +987,23 @@ object Engine {
         val cmd = mutableListOf(bin.absolutePath)
         cmd.addAll(args)
         val pb = ProcessBuilder(cmd)
-        val libs = listOfNotNull(
-            bin.parentFile?.parentFile?.let { File(it, "lib").absolutePath },
-            app.applicationInfo.nativeLibraryDir
-        ).joinToString(":")
-        pb.environment()["LD_LIBRARY_PATH"] = libs
+        val libDirs = linkedSetOf<String>()
+        bin.parentFile?.parentFile?.let { File(it, "lib") }?.takeIf { it.isDirectory }?.let { libDirs.add(it.absolutePath) }
+        for (base in listOf(app.noBackupFilesDir, app.filesDir)) {
+            if (!base.exists()) continue
+            base.walkTopDown().maxDepth(7).forEach { f ->
+                if (f.isFile && (f.name.endsWith(".so") || f.name.contains(".so."))) {
+                    f.parentFile?.absolutePath?.let { libDirs.add(it) }
+                }
+            }
+        }
+        libDirs.add(app.applicationInfo.nativeLibraryDir)
+        pb.environment()["LD_LIBRARY_PATH"] = libDirs.joinToString(":")
         pb.redirectErrorStream(true)
         val proc = pb.start()
         val out = proc.inputStream.bufferedReader().readText()
         val code = proc.waitFor()
-        if (code != 0) throw RuntimeException("FFmpeg failed: " + out.takeLast(200))
+        if (code != 0) throw RuntimeException("FFmpeg failed: " + out.takeLast(220))
     }
 
     fun convertToMp3(i: Int): JSONObject {
@@ -1035,13 +1044,22 @@ object Engine {
             app.contentResolver.openInputStream(uri)?.use { s -> inp.outputStream().use { s.copyTo(it) } }
                 ?: throw RuntimeException("Cannot read source file")
             val out = File(tmpDir, "${base}_clip.$ext")
-            val args = mutableListOf("-y", "-ss", startSec.ifBlank { "0" }, "-i", inp.absolutePath)
-            if (endSec.isNotBlank()) {
+            val sTime = startSec.trim().ifBlank { "0" }
+            val eTime = endSec.trim()
+            val args = mutableListOf("-y", "-i", inp.absolutePath, "-ss", sTime)
+            if (eTime.isNotBlank()) {
                 args.add("-to")
-                args.add(endSec)
+                args.add(eTime)
             }
-            args.addAll(listOf("-c", "copy", out.absolutePath))
-            runFfmpeg(args)
+            args.addAll(listOf("-c", "copy", "-avoid_negative_ts", "1", out.absolutePath))
+            try {
+                runFfmpeg(args)
+            } catch (_: Throwable) {
+                val fb = mutableListOf("-y", "-i", inp.absolutePath, "-ss", sTime)
+                if (eTime.isNotBlank()) { fb.add("-to"); fb.add(eTime) }
+                fb.addAll(listOf("-c:v", "libx264", "-preset", "veryfast", "-c:a", "aac", out.absolutePath))
+                runFfmpeg(fb)
+            }
             val saved = saveToDownloads(out, folder)
             addHistory(out.name, saved, out.length(), item.optString("mode", "video"), folder)
             return JSONObject().put("ok", true).put("file", out.name)

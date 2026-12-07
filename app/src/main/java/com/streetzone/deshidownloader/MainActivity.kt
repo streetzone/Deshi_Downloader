@@ -91,7 +91,7 @@ class MainActivity : Activity() {
         }
 
         handleIntent(intent)
-        web.loadUrl("http://127.0.0.1:${Engine.PORT}/?v=60")
+        web.loadUrl("http://127.0.0.1:${Engine.PORT}/?v=61")
 
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
