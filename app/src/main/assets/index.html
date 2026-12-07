@@ -174,7 +174,7 @@ nav button.pro-tab.on{color:var(--gold2);background:#1b1810}
 <header>
   <div class="hleft">
     <div class="logo"><svg class="i" viewBox="0 0 24 24" data-ic="download"></svg></div>
-    <div><h1>Deshi Downloader</h1><div class="sub">Created by Sudip · v5.1</div></div>
+    <div><h1>Deshi Downloader</h1><div class="sub">Created by Sudip · v6.0</div></div>
   </div>
   <span class="pro-chip hide" id="proHeaderBadge">Pro</span>
 </header>
@@ -291,6 +291,7 @@ nav button.pro-tab.on{color:var(--gold2);background:#1b1810}
     <div class="ptile" id="tileBulk"><span data-ic="layers"></span><span>Bulk Queue</span></div>
     <div class="ptile" id="tilePlaylist"><span data-ic="list"></span><span>Playlist Picker</span></div>
     <div class="ptile" id="tileCookies"><span data-ic="key"></span><span>Auto-Cookies</span></div>
+    <div class="ptile" id="tileLan"><span data-ic="wifi"></span><span>Wi-Fi Share</span></div>
     <div class="ptile" id="tileBackup"><span data-ic="cloud"></span><span>Backup &amp; Sync</span></div>
   </div>
 </div>
@@ -318,7 +319,6 @@ nav button.pro-tab.on{color:var(--gold2);background:#1b1810}
     <div class="row2"><div><div class="t">Auto-paste on open</div><div class="d">Fill the link from your clipboard</div></div><button class="sw" data-sw="paste" type="button"></button></div>
     <div class="row2"><div><div class="t">Wi-Fi only</div><div class="d">Block downloads on mobile data</div></div><button class="sw" data-sw="wifi" type="button"></button></div>
     <div class="row2"><div><div class="t">Fast mode</div><div class="d">Download parts in parallel</div></div><button class="sw" data-sw="fast" type="button"></button></div>
-    <div class="row2"><div><div class="t">Subtitles</div><div class="d">Add English/Bengali subtitles if available</div></div><button class="sw" data-sw="subs" type="button"></button></div>
     <div class="row2"><div><div class="t">Embed thumbnail</div><div class="d">Save cover art inside MP3 &amp; MP4 files</div></div><button class="sw" data-sw="embedThumb" type="button"></button></div>
   </section>
 
@@ -369,6 +369,7 @@ nav button.pro-tab.on{color:var(--gold2);background:#1b1810}
     <div style="display:flex;gap:8px;margin-bottom:8px">
       <button class="ibtn" id="vLockNowBtn" type="button">Lock Vault</button>
       <button class="ibtn" id="vChangePinBtn" type="button">Change PIN</button>
+      <button class="ibtn" id="vDecoyPinBtn" type="button">Decoy PIN</button>
     </div>
     <div id="vList"></div>
     <div class="empty hide" id="vEmpty" style="padding:16px 0">Vault is empty.</div>
@@ -454,7 +455,11 @@ nav button.pro-tab.on{color:var(--gold2);background:#1b1810}
   <button class="btn small ghost" id="tmVaultBtn" type="button" style="margin-top:12px"><span data-ic="lock"></span>Move to Private Vault</button>
   <div id="tmVideoTools">
     <div class="lbl">FFmpeg Audio &amp; Trim</div>
-    <button class="btn small ghost" id="tmMp3Btn" type="button" style="margin-bottom:10px"><span data-ic="music"></span>Extract MP3 Audio</button>
+    <button class="btn small ghost" id="tmMp3Btn" type="button" style="margin-bottom:8px"><span data-ic="music"></span>Extract MP3 Audio</button>
+    <div class="row" style="margin-top:0;margin-bottom:10px">
+      <button class="btn small ghost" id="tmWaBtn" type="button">WhatsApp Compress</button>
+      <button class="btn small ghost" id="tmGifBtn" type="button">Video to GIF (6s)</button>
+    </div>
     <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center">
       <input class="inp" id="tmStart" type="text" placeholder="Start (00:05)" style="margin-top:0">
       <input class="inp" id="tmEnd" type="text" placeholder="End (00:30)" style="margin-top:0">
@@ -468,6 +473,17 @@ nav button.pro-tab.on{color:var(--gold2);background:#1b1810}
   <div class="mhead"><h3 id="mhTitle">Video Player</h3><button class="ibtn" data-close="mMediaHub" type="button"><span data-ic="x"></span></button></div>
   <div id="mhList"></div>
   <div class="empty hide" id="mhEmpty" style="padding:18px 0">No files found.</div>
+</div></div>
+<!-- Wi-Fi Share Modal -->
+<div class="modal hide" id="mLan"><div class="mbox">
+  <div class="mhead"><h3>Wi-Fi AirDrop &amp; TV Stream</h3><button class="ibtn" data-close="mLan" type="button"><span data-ic="x"></span></button></div>
+  <p style="font-size:12.5px;color:var(--mut);margin:0 0 12px">Turn ON to stream or transfer your downloaded videos to any phone, laptop, or Smart TV on the same Wi-Fi.</p>
+  <button class="btn gold small" id="lanToggleBtn" type="button">Start Wi-Fi Server</button>
+  <div id="lanInfo" class="hide" style="margin-top:14px;text-align:center">
+    <img id="lanQr" style="width:170px;height:170px;border-radius:12px;background:#fff;padding:6px;margin-bottom:8px" onerror="this.style.display='none'">
+    <div id="lanUrl" style="font-size:14px;font-weight:700;color:var(--acc);word-break:break-all;margin-bottom:8px"></div>
+    <button class="ibtn" id="lanCopyBtn" type="button" style="margin:0 auto">Copy Link</button>
+  </div>
 </div></div>
 <!-- Themes & Skins Hub Modal -->
 <div class="modal hide" id="mThemes"><div class="mbox">
@@ -521,7 +537,8 @@ const IC={
  eyeoff:'<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>',
  shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
  key:'<path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/>',
- cloud:'<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>'
+ cloud:'<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>',
+ wifi:'<path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>'
 };
 function icons(){document.querySelectorAll('[data-ic]').forEach(e=>{
   if(e.dataset.done)return;e.dataset.done=1;
@@ -533,7 +550,7 @@ icons();
 const $=s=>document.querySelector(s);
 const NAMES={4320:'8K',2160:'4K',1440:'2K',1080:'Full HD',720:'HD',480:'SD',360:'Low',240:'Low',144:'Lowest'};
 let info=null,mode='video',height='',abr='192',jobsTimer=null,lastClipSeen='';
-let foldersList=[],activeFolder='__ALL__',libItems=[],plEntries=[],tmIdx=-1,tmReload=null,vaultUnlocked=false;
+let foldersList=[],activeFolder='__ALL__',libItems=[],plEntries=[],tmIdx=-1,tmReload=null,vaultUnlocked=false,vaultDecoy=false;
 
 /* ---------- Themes & Settings ---------- */
 const THEMES={
@@ -622,7 +639,7 @@ function showErr(m){const e=$('#errBox');e.textContent='';const a=document.creat
 function hideErr(){$('#errBox').classList.add('hide');}
 
 function go(name){
-  if(name!=='pro')vaultUnlocked=false;
+  if(name!=='pro')vaultUnlocked=false,vaultDecoy=false;
   document.body.classList.toggle('pro-mode',name==='pro');
   $('#proHeaderBadge').classList.toggle('hide',name!=='pro');
   document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s_'+name));
@@ -1068,17 +1085,23 @@ $('#vSetPinBtn').onclick=async()=>{
 $('#vUnlockBtn').onclick=async()=>{
   const p=$('#vPinInp').value.trim();if(!p)return;
   const d=await(await fetch('/vault-pin-check?pin='+encodeURIComponent(p))).json();
-  if(d.ok){$('#vPinInp').value='';vaultUnlocked=true;loadVaultState();}else toast('Wrong PIN');
+  if(d.ok){$('#vPinInp').value='';vaultUnlocked=true;vaultDecoy=(d.mode==='decoy');loadVaultState();}else toast('Wrong PIN');
+};
+$('#vDecoyPinBtn').onclick=async()=>{
+  const p=prompt('Set a 4+ digit Decoy PIN (opens an empty Vault):');
+  if(!p||p.trim().length<4)return;
+  await fetch('/vault-decoy-set?pin='+encodeURIComponent(p.trim()));
+  toast('Decoy PIN saved');
 };
 $('#vBioBtn').onclick=()=>{if(window.AndroidApp)AndroidApp.biometricAuth();};
 window.__bioResult=ok=>{if(ok){vaultUnlocked=true;loadVaultState();}};
-$('#vLockNowBtn').onclick=()=>{vaultUnlocked=false;loadVaultState();};
+$('#vLockNowBtn').onclick=()=>{vaultUnlocked=false,vaultDecoy=false;loadVaultState();};
 $('#vChangePinBtn').onclick=async()=>{
   const p=prompt('Enter new 4+ digit PIN:');if(!p||p.trim().length<4)return;
   await fetch('/vault-pin-set?pin='+encodeURIComponent(p.trim()));toast('PIN updated');
 };
 async function loadVaultList(){
-  const d=await(await fetch('/vault-list')).json();const items=d.items||[];
+  const items=vaultDecoy?[]:((await(await fetch('/vault-list')).json()).items||[]);
   const box=$('#vList');box.innerHTML='';$('#vEmpty').classList.toggle('hide',items.length>0);
   items.forEach((it,i)=>{
     const row=document.createElement('div');row.className='hi';
@@ -1224,7 +1247,7 @@ syncInput();checkEngine();
 try{
   if(window.AndroidApp){
     const p=AndroidApp.takePending();
-    if(p)window.__incoming(p);
+    if(p==='__QUICK_PASTE__')window.__quickPaste();else if(p)window.__incoming(p);
     else if(S.paste&&!$('#url').value){
       const t=(AndroidApp.getClipboard()||'').trim();
       if(/^https?:\/\//i.test(t)){$('#url').value=t;syncInput();analyze();}
@@ -1289,6 +1312,53 @@ $('#thTabApp').onclick=()=>{
 $('#thTabPlayer').onclick=()=>{
   $('#thTabPlayer').classList.add('on');$('#thTabApp').classList.remove('on');
   $('#thPlayerGrid').classList.remove('hide');$('#thAppGrid').classList.add('hide');
+};
+
+
+/* ---------- Wi-Fi AirDrop & FFmpeg Studio ---------- */
+async function syncLan(){
+  try{
+    const d=await(await fetch('/lan-status')).json();
+    $('#lanToggleBtn').textContent=d.running?'Stop Wi-Fi Server':'Start Wi-Fi Server';
+    $('#lanInfo').classList.toggle('hide',!d.running);
+    if(d.running&&d.url){
+      $('#lanUrl').textContent=d.url;
+      $('#lanQr').style.display='inline-block';
+      $('#lanQr').src='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(d.url);
+    }
+  }catch(e){}
+}
+$('#tileLan').onclick=()=>{$('#mLan').classList.remove('hide');syncLan();};
+$('#lanToggleBtn').onclick=async()=>{await fetch('/lan-toggle');syncLan();};
+$('#lanCopyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('#lanUrl').textContent);toast('Link copied');}catch(e){}};
+
+$('#tmWaBtn').onclick=async()=>{
+  $('#tmWaBtn').disabled=true;toast('Compressing for WhatsApp...');
+  try{
+    const d=await(await fetch('/compress?i='+tmIdx)).json();
+    if(d.error)throw new Error(d.error);
+    toast('Compressed: '+d.file+' ('+fmtBytes(d.size)+')');$('#toolsModal').classList.add('hide');if(tmReload)tmReload();
+  }catch(e){toast('Compress failed: '+e.message);}
+  $('#tmWaBtn').disabled=false;
+};
+$('#tmGifBtn').onclick=async()=>{
+  const st=$('#tmStart').value.trim()||'0';
+  $('#tmGifBtn').disabled=true;toast('Creating GIF...');
+  try{
+    const d=await(await fetch('/to-gif?i='+tmIdx+'&start='+encodeURIComponent(st)+'&dur=6')).json();
+    if(d.error)throw new Error(d.error);
+    toast('Saved GIF: '+d.file);$('#toolsModal').classList.add('hide');if(tmReload)tmReload();
+  }catch(e){toast('GIF failed: '+e.message);}
+  $('#tmGifBtn').disabled=false;
+};
+
+window.__quickPaste=()=>{
+  go('home');
+  try{
+    const t=(AndroidApp.getClipboard()||'').trim();
+    if(/^https?:\/\//i.test(t)){$('#url').value=t;syncInput();analyze();}
+    else toast('Copy a video link first');
+  }catch(e){}
 };
 
 /* ---------- Now Playing Mini-Bar ---------- */

@@ -141,19 +141,34 @@ object Engine {
             YoutubeDL.getInstance().execute(req, null, null).out
         } catch (e: Exception) {
             val msg = clean(e)
-            if (msg.contains("format", ignoreCase = true) || msg.contains("SABR", ignoreCase = true)) {
-                val fb = YoutubeDLRequest(url)
-                fb.addOption("--dump-single-json")
-                fb.addOption("--no-playlist")
-                fb.addOption("--no-warnings")
-                fb.addOption("--skip-download")
-                fb.addOption("--extractor-args", "youtube:player_client=android_vr,tv_embedded,mweb")
-                common(fb, proxy, smartDns)
-                try {
-                    YoutubeDL.getInstance().execute(fb, null, null).out
-                } catch (e2: Exception) {
-                    throw RuntimeException(clean(e2))
+            val isYtErr = msg.contains("format", ignoreCase = true) ||
+                msg.contains("SABR", ignoreCase = true) ||
+                msg.contains("sign in", ignoreCase = true) ||
+                msg.contains("no longer supported", ignoreCase = true)
+            if (isYtErr) {
+                var recovered: String? = null
+                var lastE: Exception = e
+                val clients = listOf(
+                    "android_vr" to false,
+                    "android,ios" to false,
+                    "mweb,web" to true
+                )
+                for ((client, useCookies) in clients) {
+                    val fb = YoutubeDLRequest(url)
+                    fb.addOption("--dump-single-json")
+                    fb.addOption("--no-playlist")
+                    fb.addOption("--no-warnings")
+                    fb.addOption("--skip-download")
+                    fb.addOption("--extractor-args", "youtube:player_client=$client")
+                    common(fb, proxy, smartDns, includeCookies = useCookies)
+                    try {
+                        recovered = YoutubeDL.getInstance().execute(fb, null, null).out
+                        break
+                    } catch (e2: Exception) {
+                        lastE = e2
+                    }
                 }
+                recovered ?: throw RuntimeException(clean(lastE))
             } else {
                 throw RuntimeException(msg)
             }
@@ -536,27 +551,48 @@ object Engine {
                 YoutubeDL.getInstance().execute(req, id) { _, eta, line -> onLine(job, line, eta) }
             } catch (e: Throwable) {
                 val msg = clean(e)
-                if (!job.cancel && (msg.contains("format", ignoreCase = true) || msg.contains("SABR", ignoreCase = true))) {
-                    job.destinations = 0
-                    job.expected = 0
-                    job.stage = "Retrying alt client..."
-                    val fb = YoutubeDLRequest(url)
-                    fb.addOption("--no-playlist")
-                    fb.addOption("--newline")
-                    fb.addOption("--extractor-args", "youtube:player_client=android_vr,tv_embedded,mweb")
-                    common(fb, opts.proxy, opts.smartDns)
-                    if (opts.fast) fb.addOption("--concurrent-fragments", "4")
-                    if (opts.limitRate.isNotBlank()) fb.addOption("--limit-rate", opts.limitRate.trim())
-                    fb.addOption("-o", dir.absolutePath + "/%(title).80B [%(id)s].%(ext)s")
-                    if (mode == "audio") {
-                        fb.addOption("-f", "bestaudio/best")
-                        fb.addOption("-x")
-                        fb.addOption("--audio-format", "mp3")
-                    } else {
-                        fb.addOption("-f", "bestvideo*+bestaudio/best")
-                        fb.addOption("--merge-output-format", "mp4")
+                val isYtErr = msg.contains("format", ignoreCase = true) ||
+                    msg.contains("SABR", ignoreCase = true) ||
+                    msg.contains("sign in", ignoreCase = true) ||
+                    msg.contains("no longer supported", ignoreCase = true)
+                if (!job.cancel && isYtErr) {
+                    var ok = false
+                    var lastErr: Throwable = e
+                    val clients = listOf(
+                        "android_vr" to false,
+                        "android,ios" to false,
+                        "mweb,web" to true
+                    )
+                    for ((client, useCookies) in clients) {
+                        if (job.cancel) break
+                        job.destinations = 0
+                        job.expected = 0
+                        job.stage = "Trying $client..."
+                        val fb = YoutubeDLRequest(url)
+                        fb.addOption("--no-playlist")
+                        fb.addOption("--newline")
+                        fb.addOption("--extractor-args", "youtube:player_client=$client")
+                        common(fb, opts.proxy, opts.smartDns, includeCookies = useCookies)
+                        if (opts.fast) fb.addOption("--concurrent-fragments", "4")
+                        if (opts.limitRate.isNotBlank()) fb.addOption("--limit-rate", opts.limitRate.trim())
+                        fb.addOption("-o", dir.absolutePath + "/%(title).80B [%(id)s].%(ext)s")
+                        if (mode == "audio") {
+                            fb.addOption("-f", "bestaudio/best")
+                            fb.addOption("-x")
+                            fb.addOption("--audio-format", "mp3")
+                        } else {
+                            fb.addOption("-f", "bestvideo*+bestaudio/best")
+                            fb.addOption("--merge-output-format", "mp4")
+                        }
+                        try {
+                            YoutubeDL.getInstance().execute(fb, id) { _, eta, line -> onLine(job, line, eta) }
+                            ok = true
+                            break
+                        } catch (e2: Throwable) {
+                            lastErr = e2
+                        }
                     }
-                    YoutubeDL.getInstance().execute(fb, id) { _, eta, line -> onLine(job, line, eta) }
+                    if (!ok) throw lastErr
                 } else {
                     throw e
                 }
@@ -633,6 +669,7 @@ object Engine {
     }
     private fun vaultIndexFile(): File = File(app.filesDir, "vault.json")
     private fun vaultPinFile(): File = File(app.filesDir, "vault_pin.txt")
+    private fun decoyPinFile(): File = File(app.filesDir, "vault_decoy.txt")
 
     private fun sha256(s: String): String {
         val d = MessageDigest.getInstance("SHA-256").digest(s.toByteArray(Charsets.UTF_8))
@@ -648,9 +685,18 @@ object Engine {
         return true
     }
 
-    fun checkVaultPin(pin: String): Boolean {
-        if (!hasVaultPin()) return false
-        return vaultPinFile().readText().trim() == sha256(pin.trim())
+    fun setDecoyPin(pin: String): Boolean {
+        val cleanPin = pin.trim()
+        if (cleanPin.length < 4) return false
+        decoyPinFile().writeText(sha256(cleanPin))
+        return true
+    }
+
+    fun checkVaultPinMode(pin: String): String {
+        val h = sha256(pin.trim())
+        if (hasVaultPin() && vaultPinFile().readText().trim() == h) return "real"
+        if (decoyPinFile().isFile && decoyPinFile().readText().trim() == h) return "decoy"
+        return "none"
     }
 
     @Synchronized
@@ -1004,6 +1050,67 @@ object Engine {
         }
     }
 
+    fun compressForWhatsApp(i: Int): JSONObject {
+        val arr = history()
+        if (i < 0 || i >= arr.length()) throw RuntimeException("Item not found")
+        val item = arr.getJSONObject(i)
+        val uri = Uri.parse(item.getString("uri"))
+        val origName = item.getString("name")
+        val base = origName.substringBeforeLast('.', origName)
+        val folder = item.optString("folder", "")
+        val tmpDir = File(app.cacheDir, "ff_${UUID.randomUUID().toString().take(8)}").apply { mkdirs() }
+        try {
+            val inp = File(tmpDir, "in.mp4")
+            app.contentResolver.openInputStream(uri)?.use { s -> inp.outputStream().use { s.copyTo(it) } }
+                ?: throw RuntimeException("Cannot read source file")
+            val out = File(tmpDir, "${base}_wa.mp4")
+            runFfmpeg(
+                listOf(
+                    "-y", "-i", inp.absolutePath,
+                    "-vf", "scale='min(720,iw)':-2",
+                    "-c:v", "libx264", "-crf", "28", "-preset", "veryfast",
+                    "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart",
+                    out.absolutePath
+                )
+            )
+            val saved = saveToDownloads(out, folder)
+            addHistory(out.name, saved, out.length(), "video", folder)
+            return JSONObject().put("ok", true).put("file", out.name).put("size", out.length())
+        } finally {
+            tmpDir.deleteRecursively()
+        }
+    }
+
+    fun convertToGif(i: Int, startSec: String, durSec: String): JSONObject {
+        val arr = history()
+        if (i < 0 || i >= arr.length()) throw RuntimeException("Item not found")
+        val item = arr.getJSONObject(i)
+        val uri = Uri.parse(item.getString("uri"))
+        val origName = item.getString("name")
+        val base = origName.substringBeforeLast('.', origName)
+        val folder = item.optString("folder", "")
+        val tmpDir = File(app.cacheDir, "ff_${UUID.randomUUID().toString().take(8)}").apply { mkdirs() }
+        try {
+            val inp = File(tmpDir, "in.mp4")
+            app.contentResolver.openInputStream(uri)?.use { s -> inp.outputStream().use { s.copyTo(it) } }
+                ?: throw RuntimeException("Cannot read source file")
+            val out = File(tmpDir, "${base}.gif")
+            runFfmpeg(
+                listOf(
+                    "-y", "-ss", startSec.ifBlank { "0" }, "-t", durSec.ifBlank { "6" },
+                    "-i", inp.absolutePath,
+                    "-vf", "fps=12,scale=360:-1:flags=lanczos",
+                    out.absolutePath
+                )
+            )
+            val saved = saveToDownloads(out, folder)
+            addHistory(out.name, saved, out.length(), "video", folder)
+            return JSONObject().put("ok", true).put("file", out.name)
+        } finally {
+            tmpDir.deleteRecursively()
+        }
+    }
+
     fun clearThumbCache(): Long {
         val dir = File(app.cacheDir, "thumbs")
         val sz = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
@@ -1014,15 +1121,17 @@ object Engine {
     // ----------------------------------------------------------------- shared options
     fun cookiesFile() = File(app.filesDir, "cookies.txt")
 
-    private fun common(req: YoutubeDLRequest, proxy: String, smartDns: Boolean) {
+    private fun common(req: YoutubeDLRequest, proxy: String, smartDns: Boolean, includeCookies: Boolean = true) {
         if (proxy.isNotBlank()) {
             req.addOption("--proxy", proxy.trim())
         } else if (smartDns) {
             val port = DohProxy.ensureStarted()
             req.addOption("--proxy", "http://127.0.0.1:$port")
         }
-        val cf = cookiesFile()
-        if (cf.isFile && cf.length() > 0) req.addOption("--cookies", cf.absolutePath)
+        if (includeCookies) {
+            val cf = cookiesFile()
+            if (cf.isFile && cf.length() > 0) req.addOption("--cookies", cf.absolutePath)
+        }
     }
 
     // ----------------------------------------------------------------- folders

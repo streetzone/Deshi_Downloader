@@ -115,6 +115,18 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                 }
                 path == "/convert-mp3" -> json(Engine.convertToMp3(p("i", "-1").toIntOrNull() ?: -1))
                 path == "/trim" -> json(Engine.trimClip(p("i", "-1").toIntOrNull() ?: -1, p("start"), p("end")))
+                path == "/compress" -> json(Engine.compressForWhatsApp(p("i", "-1").toIntOrNull() ?: -1))
+                path == "/to-gif" -> json(Engine.convertToGif(p("i", "-1").toIntOrNull() ?: -1, p("start"), p("dur", "6")))
+                path == "/lan-status" -> json(JSONObject().put("running", LanServer.isRunning()).put("url", "http://${LanServer.getLocalIp()}:${LanServer.PORT}"))
+                path == "/lan-toggle" -> {
+                    if (LanServer.isRunning()) {
+                        LanServer.stopServer()
+                        json(JSONObject().put("running", false).put("url", ""))
+                    } else {
+                        val u = LanServer.startServer(ctx)
+                        json(JSONObject().put("running", true).put("url", u))
+                    }
+                }
                 path == "/folders" -> json(JSONObject().put("items", Engine.folders()))
                 path == "/folder-create" -> json(JSONObject().put("items", Engine.createFolder(p("name"))))
                 path == "/folder-move" -> {
@@ -138,7 +150,11 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                         .put("count", Engine.vaultList().length())
                 )
                 path == "/vault-pin-set" -> json(JSONObject().put("ok", Engine.setVaultPin(p("pin"))))
-                path == "/vault-pin-check" -> json(JSONObject().put("ok", Engine.checkVaultPin(p("pin"))))
+                path == "/vault-decoy-set" -> json(JSONObject().put("ok", Engine.setDecoyPin(p("pin"))))
+                path == "/vault-pin-check" -> {
+                    val m = Engine.checkVaultPinMode(p("pin"))
+                    json(JSONObject().put("ok", m != "none").put("mode", m))
+                }
                 path == "/vault-list" -> json(JSONObject().put("items", Engine.vaultList()))
                 path == "/vault-move-in" -> json(Engine.moveLibraryToVault(p("i", "-1").toIntOrNull() ?: -1))
                 path == "/vault-restore" -> json(JSONObject().put("ok", Engine.restoreFromVault(p("i", "-1").toIntOrNull() ?: -1)))

@@ -27,6 +27,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
@@ -37,9 +38,10 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * MX-style native player backed by PlayerService (Foreground Media Notification + PiP + Gestures).
- * - Pressing Back stops playback immediately unless Background Audio is toggled ON.
- * - Includes Repeat One, Sleep Timer, Speed, Aspect Ratio, PiP, Screen Lock, and Vector HUDs.
+ * Clean, Decluttered MX-Style Native Player.
+ * - Minimal Top Bar: Back, Title, Lock, and a single Options Menu button.
+ * - Organized Bottom Sheet Menu with clear human-readable labels for Speed, Screen Fit,
+ *   Equalizer, Sleep Timer, Loop, Background Audio, Mini Window (PiP), and Rotate.
  */
 class PlayerActivity : Activity() {
 
@@ -48,14 +50,15 @@ class PlayerActivity : Activity() {
     private lateinit var topBar: LinearLayout
     private lateinit var titleTv: TextView
     private lateinit var unlockPill: LinearLayout
-    private lateinit var speedBtn: TextView
-    private lateinit var fitBtn: TextView
-    private lateinit var sleepBtn: TextView
-    private lateinit var eqBtn: TextView
-    private lateinit var rootLayout: FrameLayout
-    private var skinAccent = 0xFF22D3EE.toInt()
-    private lateinit var repeatBtn: VectorIconView
-    private lateinit var bgAudioBtn: VectorIconView
+
+    // Clean Options Menu Bottom Sheet
+    private lateinit var menuScrim: FrameLayout
+    private lateinit var valSpeed: TextView
+    private lateinit var valFit: TextView
+    private lateinit var valEq: TextView
+    private lateinit var valSleep: TextView
+    private lateinit var valLoop: TextView
+    private lateinit var valBgAudio: TextView
 
     private lateinit var vertHud: LinearLayout
     private lateinit var vertIcon: VectorIconView
@@ -69,6 +72,7 @@ class PlayerActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private val speeds = floatArrayOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
     private var speedIndex = 2
+    private val eqNames = arrayOf("Off", "Bass Boost", "Pop", "Rock", "Classical")
     private val sleepOptions = intArrayOf(0, 15, 30, 60)
     private var sleepIndex = 0
     private val resizeModes = intArrayOf(
@@ -76,9 +80,10 @@ class PlayerActivity : Activity() {
         AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
         AspectRatioFrameLayout.RESIZE_MODE_FILL
     )
-    private val resizeLabels = arrayOf("FIT", "ZOOM", "FULL")
+    private val resizeLabels = arrayOf("Fit Screen", "Zoom Crop", "Stretch Full")
     private var resizeIndex = 0
     private var locked = false
+    private var skinAccent = 0xFF22D3EE.toInt()
 
     private lateinit var audioManager: AudioManager
     private var maxVolume = 15
@@ -123,8 +128,8 @@ class PlayerActivity : Activity() {
             "vinyl" -> 0xFF09090B.toInt()
             else -> Color.BLACK
         }
+
         val root = FrameLayout(this).apply { setBackgroundColor(bgCol) }
-        rootLayout = root
 
         playerView = PlayerView(this).apply {
             layoutParams = FrameLayout.LayoutParams(
@@ -137,10 +142,11 @@ class PlayerActivity : Activity() {
         }
         root.addView(playerView)
 
+        // Ultra-Clean Top Bar: ONLY Back, Title, Lock, and Options Menu
         topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(10), dp(8), dp(10))
+            setPadding(dp(12), dp(12), dp(12), dp(12))
             setBackgroundColor(if (skin == "liquid") 0x880B192C.toInt() else 0xA6000000.toInt())
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -152,44 +158,23 @@ class PlayerActivity : Activity() {
         val backBtn = makeIconBtn(IconType.BACK) { closeAndStopIfNeeded() }
         titleTv = TextView(this).apply {
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(dp(8), 0, dp(6), 0)
+            setPadding(dp(12), 0, dp(10), 0)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-
-        speedBtn = makeTextPill("1.0x") { cycleSpeed() }
-        fitBtn = makeTextPill("FIT") { cycleResize() }
-        sleepBtn = makeTextPill("SLP") { cycleSleep() }
-        eqBtn = makeTextPill("EQ") { cycleEq() }
-        repeatBtn = makeIconBtn(IconType.REPEAT) { toggleRepeat() }
-        bgAudioBtn = makeIconBtn(IconType.HEADPHONES) { toggleBgAudio() }
-        val pipBtn = makeIconBtn(IconType.PIP) { enterPip() }
-        val rotBtn = makeIconBtn(IconType.ROTATE) { toggleOrientation() }
         val lockBtn = makeIconBtn(IconType.LOCK) { toggleLock(true) }
+        val menuBtn = makeIconBtn(IconType.MENU) { openOptionsMenu() }
 
         topBar.addView(backBtn)
         topBar.addView(titleTv)
-        topBar.addView(speedBtn)
-        topBar.addView(spacer(4))
-        topBar.addView(fitBtn)
-        topBar.addView(spacer(4))
-        topBar.addView(sleepBtn)
-        topBar.addView(spacer(4))
-        topBar.addView(eqBtn)
-        topBar.addView(spacer(4))
-        topBar.addView(repeatBtn)
-        topBar.addView(spacer(4))
-        topBar.addView(bgAudioBtn)
-        topBar.addView(spacer(4))
-        topBar.addView(pipBtn)
-        topBar.addView(spacer(4))
-        topBar.addView(rotBtn)
-        topBar.addView(spacer(4))
         topBar.addView(lockBtn)
+        topBar.addView(spacer(8))
+        topBar.addView(menuBtn)
         root.addView(topBar)
 
+        // Vertical Slider HUD
         vertHud = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -206,7 +191,7 @@ class PlayerActivity : Activity() {
                 Gravity.CENTER_VERTICAL or Gravity.END
             ).apply { setMargins(dp(24), 0, dp(24), 0) }
         }
-        vertIcon = VectorIconView(this, IconType.VOLUME, 0xFF22D3EE.toInt()).apply {
+        vertIcon = VectorIconView(this, IconType.VOLUME, skinAccent).apply {
             layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
         }
         val barWrap = FrameLayout(this).apply {
@@ -221,7 +206,7 @@ class PlayerActivity : Activity() {
         }
         vertFill = View(this).apply {
             background = GradientDrawable().apply {
-                setColor(0xFF22D3EE.toInt())
+                setColor(skinAccent)
                 cornerRadius = dp(99).toFloat()
             }
             layoutParams = FrameLayout.LayoutParams(
@@ -242,6 +227,7 @@ class PlayerActivity : Activity() {
         vertHud.addView(vertPct)
         root.addView(vertHud)
 
+        // Center Seek HUD
         seekHud = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -258,7 +244,7 @@ class PlayerActivity : Activity() {
                 Gravity.CENTER
             )
         }
-        seekIcon = VectorIconView(this, IconType.SEEK_FWD, 0xFF22D3EE.toInt()).apply {
+        seekIcon = VectorIconView(this, IconType.SEEK_FWD, skinAccent).apply {
             layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(8) }
         }
         seekText = TextView(this).apply {
@@ -269,6 +255,7 @@ class PlayerActivity : Activity() {
         seekHud.addView(seekText)
         root.addView(seekHud)
 
+        // Unlock pill
         unlockPill = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -290,11 +277,16 @@ class PlayerActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply { rightMargin = dp(6) }
         })
         unlockPill.addView(TextView(this).apply {
-            text = "Unlock"
+            text = "Unlock Screen"
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
         })
         root.addView(unlockPill)
+
+        // Clean Labeled Options Bottom Sheet
+        menuScrim = buildOptionsSheet()
+        menuScrim.visibility = View.GONE
+        root.addView(menuScrim)
 
         setContentView(root)
 
@@ -403,6 +395,124 @@ class PlayerActivity : Activity() {
         scheduleHideBars()
     }
 
+    private fun buildOptionsSheet(): FrameLayout {
+        val scrim = FrameLayout(this).apply {
+            setBackgroundColor(0xA6000000.toInt())
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            setOnClickListener { visibility = View.GONE }
+        }
+
+        val scroll = ScrollView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM
+            )
+        }
+
+        val sheet = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(16), dp(18), dp(22))
+            background = GradientDrawable().apply {
+                setColor(0xFF12141C.toInt())
+                cornerRadii = floatArrayOf(dp(22).toFloat(), dp(22).toFloat(), dp(22).toFloat(), dp(22).toFloat(), 0f, 0f, 0f, 0f)
+                setStroke(dp(1), 0xFF262A38.toInt())
+            }
+            setOnClickListener { /* consume */ }
+        }
+
+        val hdr = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, dp(10))
+        }
+        hdr.addView(TextView(this).apply {
+            text = "Player Controls"
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        hdr.addView(TextView(this).apply {
+            text = "Done"
+            setTextColor(skinAccent)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setPadding(dp(10), dp(4), dp(4), dp(4))
+            setOnClickListener { scrim.visibility = View.GONE }
+        })
+        sheet.addView(hdr)
+
+        fun addMenuRow(icon: IconType, label: String, onClick: () -> Unit): TextView {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(12), dp(12), dp(12))
+                background = GradientDrawable().apply {
+                    setColor(0xFF181B26.toInt())
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(1), 0xFF232736.toInt())
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(8) }
+                setOnClickListener { onClick() }
+            }
+            row.addView(VectorIconView(this, icon, skinAccent).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(12) }
+            })
+            row.addView(TextView(this).apply {
+                text = label
+                setTextColor(Color.WHITE)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            val valueTv = TextView(this).apply {
+                setTextColor(skinAccent)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            }
+            row.addView(valueTv)
+            sheet.addView(row)
+            return valueTv
+        }
+
+        valSpeed = addMenuRow(IconType.SEEK_FWD, "Playback Speed") { cycleSpeed() }
+        valFit = addMenuRow(IconType.FIT, "Screen Aspect Ratio") { cycleResize() }
+        valEq = addMenuRow(IconType.VOLUME, "Audio Equalizer") { cycleEq() }
+        valSleep = addMenuRow(IconType.HEADPHONES, "Sleep Timer") { cycleSleep() }
+        valLoop = addMenuRow(IconType.REPEAT, "Loop Video / Song") { toggleRepeat() }
+        valBgAudio = addMenuRow(IconType.HEADPHONES, "Background Audio Play") { toggleBgAudio() }
+        addMenuRow(IconType.PIP, "Mini Floating Window (PiP)") {
+            menuScrim.visibility = View.GONE
+            enterPip()
+        }.text = "Open"
+        addMenuRow(IconType.ROTATE, "Rotate Screen") {
+            menuScrim.visibility = View.GONE
+            toggleOrientation()
+        }.text = "Switch"
+
+        scroll.addView(sheet)
+        scrim.addView(scroll)
+        return scrim
+    }
+
+    private fun openOptionsMenu() {
+        syncMenuLabels()
+        menuScrim.visibility = View.VISIBLE
+    }
+
+    private fun syncMenuLabels() {
+        valSpeed.text = "${speeds[speedIndex]}x"
+        valFit.text = resizeLabels[resizeIndex]
+        valEq.text = eqNames[PlayerService.eqPresetIndex.coerceIn(0, eqNames.lastIndex)]
+        val mins = sleepOptions[sleepIndex]
+        valSleep.text = if (mins == 0) "Off" else "$mins min"
+        valLoop.text = if (PlayerService.repeatEnabled) "ON" else "OFF"
+        valBgAudio.text = if (PlayerService.bgAudioEnabled) "ON" else "OFF"
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -419,8 +529,7 @@ class PlayerActivity : Activity() {
             player = exo
             playerView.player = exo
         }
-        bgAudioBtn.setIcon(IconType.HEADPHONES, if (PlayerService.bgAudioEnabled) 0xFF22D3EE.toInt() else Color.WHITE)
-        repeatBtn.setIcon(IconType.REPEAT, if (PlayerService.repeatEnabled) 0xFF22D3EE.toInt() else Color.WHITE)
+        syncMenuLabels()
     }
 
     private fun showVertHud(leftSide: Boolean, icon: IconType, fraction: Float) {
@@ -428,7 +537,7 @@ class PlayerActivity : Activity() {
         val lp = vertHud.layoutParams as FrameLayout.LayoutParams
         lp.gravity = Gravity.CENTER_VERTICAL or (if (leftSide) Gravity.START else Gravity.END)
         vertHud.layoutParams = lp
-        val accent = if (leftSide) 0xFFF59E0B.toInt() else 0xFF22D3EE.toInt()
+        val accent = if (leftSide) 0xFFF59E0B.toInt() else skinAccent
         vertIcon.setIcon(icon, accent)
         (vertFill.background as? GradientDrawable)?.setColor(accent)
         val f = fraction.coerceIn(0f, 1f)
@@ -443,7 +552,7 @@ class PlayerActivity : Activity() {
 
     private fun showSeekHud(icon: IconType, msg: String) {
         vertHud.visibility = View.GONE
-        seekIcon.setIcon(icon, 0xFF22D3EE.toInt())
+        seekIcon.setIcon(icon, skinAccent)
         seekText.text = msg
         seekHud.visibility = View.VISIBLE
         handler.removeCallbacks(hideHuds)
@@ -454,43 +563,42 @@ class PlayerActivity : Activity() {
         speedIndex = (speedIndex + 1) % speeds.size
         val sp = speeds[speedIndex]
         player?.setPlaybackParameters(PlaybackParameters(sp))
-        speedBtn.text = "${sp}x"
+        syncMenuLabels()
         showSeekHud(IconType.SEEK_FWD, "Speed ${sp}x")
     }
 
     private fun cycleResize() {
         resizeIndex = (resizeIndex + 1) % resizeModes.size
         playerView.resizeMode = resizeModes[resizeIndex]
-        fitBtn.text = resizeLabels[resizeIndex]
-        showSeekHud(IconType.FIT, "Screen: ${resizeLabels[resizeIndex]}")
+        syncMenuLabels()
+        showSeekHud(IconType.FIT, resizeLabels[resizeIndex])
     }
 
     private fun cycleEq() {
-        val names = arrayOf("EQ", "BASS", "POP", "ROCK", "CLSC")
-        val next = (PlayerService.eqPresetIndex + 1) % names.size
+        val next = (PlayerService.eqPresetIndex + 1) % eqNames.size
         PlayerService.applyEqPreset(next)
-        eqBtn.text = names[next]
-        showSeekHud(IconType.HEADPHONES, if (next == 0) "Equalizer: OFF" else "EQ: ${names[next]}")
+        syncMenuLabels()
+        showSeekHud(IconType.VOLUME, "EQ: ${eqNames[next]}")
     }
 
     private fun cycleSleep() {
         sleepIndex = (sleepIndex + 1) % sleepOptions.size
         val mins = sleepOptions[sleepIndex]
         PlayerService.setSleepTimer(this, mins)
-        sleepBtn.text = if (mins == 0) "SLP" else "${mins}m"
-        showSeekHud(IconType.HEADPHONES, if (mins == 0) "Sleep Timer: OFF" else "Sleep Timer: ${mins} min")
+        syncMenuLabels()
+        showSeekHud(IconType.HEADPHONES, if (mins == 0) "Sleep Timer: Off" else "Sleep Timer: $mins min")
     }
 
     private fun toggleRepeat() {
         PlayerService.repeatEnabled = !PlayerService.repeatEnabled
         player?.repeatMode = if (PlayerService.repeatEnabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
-        repeatBtn.setIcon(IconType.REPEAT, if (PlayerService.repeatEnabled) 0xFF22D3EE.toInt() else Color.WHITE)
+        syncMenuLabels()
         showSeekHud(IconType.REPEAT, if (PlayerService.repeatEnabled) "Loop: ON" else "Loop: OFF")
     }
 
     private fun toggleBgAudio() {
         PlayerService.bgAudioEnabled = !PlayerService.bgAudioEnabled
-        bgAudioBtn.setIcon(IconType.HEADPHONES, if (PlayerService.bgAudioEnabled) 0xFF22D3EE.toInt() else Color.WHITE)
+        syncMenuLabels()
         showSeekHud(IconType.HEADPHONES, if (PlayerService.bgAudioEnabled) "Background Audio: ON" else "Background Audio: OFF")
     }
 
@@ -515,6 +623,7 @@ class PlayerActivity : Activity() {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         if (isInPictureInPictureMode) {
             topBar.visibility = View.GONE
+            menuScrim.visibility = View.GONE
             playerView.useController = false
             vertHud.visibility = View.GONE
             seekHud.visibility = View.GONE
@@ -537,6 +646,7 @@ class PlayerActivity : Activity() {
         playerView.useController = !lock
         if (lock) {
             topBar.visibility = View.GONE
+            menuScrim.visibility = View.GONE
             playerView.hideController()
             unlockPill.visibility = View.VISIBLE
             showSeekHud(IconType.LOCK, "Screen Locked")
@@ -579,6 +689,10 @@ class PlayerActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (menuScrim.visibility == View.VISIBLE) {
+            menuScrim.visibility = View.GONE
+            return
+        }
         if (locked) {
             unlockPill.visibility = View.VISIBLE
             scheduleHideBars()
@@ -610,25 +724,10 @@ class PlayerActivity : Activity() {
         layoutParams = LinearLayout.LayoutParams(dp(dpVal), 1)
     }
 
-    private fun makeTextPill(label: String, onClick: () -> Unit): TextView {
-        return TextView(this).apply {
-            text = label
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
-            setPadding(dp(8), dp(5), dp(8), dp(5))
-            background = GradientDrawable().apply {
-                setColor(0x661F2937)
-                cornerRadius = dp(99).toFloat()
-                setStroke(dp(1), 0x44FFFFFF)
-            }
-            setOnClickListener { onClick() }
-        }
-    }
-
     private fun makeIconBtn(type: IconType, onClick: () -> Unit): VectorIconView {
         return VectorIconView(this, type, Color.WHITE).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(31), dp(31))
-            setPadding(dp(6), dp(6), dp(6), dp(6))
+            layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
+            setPadding(dp(8), dp(8), dp(8), dp(8))
             background = GradientDrawable().apply {
                 setColor(0x661F2937)
                 cornerRadius = dp(99).toFloat()
@@ -648,7 +747,7 @@ class PlayerActivity : Activity() {
     }
 
     enum class IconType {
-        BACK, VOLUME, MUTE, BRIGHTNESS, SEEK_FWD, SEEK_BACK, LOCK, UNLOCK, ROTATE, PIP, FIT, HEADPHONES, REPEAT
+        BACK, VOLUME, MUTE, BRIGHTNESS, SEEK_FWD, SEEK_BACK, LOCK, UNLOCK, ROTATE, PIP, FIT, HEADPHONES, REPEAT, MENU
     }
 
     class VectorIconView(
@@ -687,6 +786,13 @@ class PlayerActivity : Activity() {
                         moveTo(x(0.45f), y(0.22f)); lineTo(x(0.18f), y(0.5f)); lineTo(x(0.45f), y(0.78f))
                     }
                     canvas.drawPath(path, p)
+                }
+                IconType.MENU -> {
+                    val fillP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tint; style = Paint.Style.FILL }
+                    val r = (minOf(w, h) * 0.10f).coerceAtLeast(2.5f)
+                    canvas.drawCircle(x(0.5f), y(0.22f), r, fillP)
+                    canvas.drawCircle(x(0.5f), y(0.50f), r, fillP)
+                    canvas.drawCircle(x(0.5f), y(0.78f), r, fillP)
                 }
                 IconType.VOLUME -> {
                     val cone = Path().apply {

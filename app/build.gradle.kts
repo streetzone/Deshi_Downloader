@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val ytdlVersion = "0.17.2"
+val ytdlVersion = "0.18.1"
 val media3Version = "1.4.1"
 
 android {
@@ -14,8 +14,8 @@ android {
         applicationId = "com.streetzone.deshidownloader"
         minSdk = 29
         targetSdk = 34
-        versionCode = 12
-        versionName = "5.1"
+        versionCode = 13
+        versionName = "6.0"
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }

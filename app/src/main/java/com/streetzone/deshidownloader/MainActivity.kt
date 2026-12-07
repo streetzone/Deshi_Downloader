@@ -91,7 +91,7 @@ class MainActivity : Activity() {
         }
 
         handleIntent(intent)
-        web.loadUrl("http://127.0.0.1:${Engine.PORT}/?v=51")
+        web.loadUrl("http://127.0.0.1:${Engine.PORT}/?v=60")
 
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -130,6 +130,14 @@ class MainActivity : Activity() {
     }
 
     private fun handleIntent(i: Intent?) {
+        if (i?.getBooleanExtra(EXTRA_QUICK_PASTE, false) == true) {
+            if (pageLoaded) {
+                web.evaluateJavascript("window.__quickPaste && window.__quickPaste()", null)
+            } else {
+                pendingUrl = "__QUICK_PASTE__"
+            }
+            return
+        }
         if (i?.action != Intent.ACTION_SEND) return
         val t = i.getStringExtra(Intent.EXTRA_TEXT) ?: return
         val m = Regex("""https?://\S+""").find(t)
@@ -348,5 +356,6 @@ class MainActivity : Activity() {
     companion object {
         private const val REQ_BROWSER = 4041
         private const val REQ_DELETE = 4042
+        const val EXTRA_QUICK_PASTE = "quick_paste"
     }
 }
