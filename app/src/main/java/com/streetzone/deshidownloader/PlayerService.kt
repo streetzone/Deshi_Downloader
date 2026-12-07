@@ -171,7 +171,7 @@ class PlayerService : Service() {
 
         val notif = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_download)
-            .setSilent(true)
+            .setOnlyAlertOnce(true)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentTitle(currentTitle.ifBlank { "Deshi Player" })
             .setContentText(if (isPlaying) "Playing · Tap to open player" else "Paused · Tap to open player")
