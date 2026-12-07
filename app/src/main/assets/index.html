@@ -148,6 +148,24 @@ nav button{border:0;background:none;color:var(--mut);display:flex;flex-direction
 nav button.on{color:var(--txt);background:var(--card2)}
 nav button.pro-tab.on{color:var(--gold2);background:#1b1810}
 .ndot{position:absolute;top:6px;right:18%;width:7px;height:7px;border-radius:50%;background:var(--gold)}
+
+.nowbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 64px);width:min(95%,470px);background:rgba(16,20,30,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:9px 11px;display:flex;align-items:center;gap:9px;z-index:19;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.nowbar .nt{flex:1;min-width:0;font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.wavebars{display:flex;align-items:flex-end;gap:2px;height:14px;width:16px;flex:none}
+.wavebars i{display:block;width:3px;border-radius:2px;background:var(--acc);animation:wv .8s ease-in-out infinite alternate}
+.wavebars i:nth-child(2){animation-delay:-.3s}.wavebars i:nth-child(3){animation-delay:-.6s}
+.wavebars.paused i{animation:none;height:4px!important}
+@keyframes wv{0%{height:4px}100%{height:14px}}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.tcard{border:1px solid var(--line);background:var(--card2);border-radius:14px;padding:9px;cursor:pointer;position:relative;transition:.15s}
+.tcard.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.tprev{height:76px;border-radius:10px;padding:8px;display:flex;flex-direction:column;justify-content:space-between;margin-bottom:7px;overflow:hidden;position:relative}
+.tprev .tp-bar{height:8px;width:55%;border-radius:99px;opacity:.9}
+.tprev .tp-card{height:24px;border-radius:7px;display:flex;align-items:center;padding:0 6px;gap:5px}
+.tprev .tp-dot{width:10px;height:10px;border-radius:50%}
+.tprev .tp-line{height:5px;flex:1;border-radius:99px;opacity:.55}
+.tname{font-size:12.5px;font-weight:700;text-align:center}
+.tsub{font-size:10.5px;color:var(--mut);text-align:center;margin-top:2px}
 .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);color:var(--txt);padding:10px 16px;border-radius:12px;font-size:13.5px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:90%;text-align:center}
 .toast.show{opacity:1}
 </style></head><body>
@@ -156,7 +174,7 @@ nav button.pro-tab.on{color:var(--gold2);background:#1b1810}
 <header>
   <div class="hleft">
     <div class="logo"><svg class="i" viewBox="0 0 24 24" data-ic="download"></svg></div>
-    <div><h1>Deshi Downloader</h1><div class="sub">Created by Sudip · v4.3</div></div>
+    <div><h1>Deshi Downloader</h1><div class="sub">Created by Sudip · v5.0</div></div>
   </div>
   <span class="pro-chip hide" id="proHeaderBadge">Pro</span>
 </header>
@@ -277,26 +295,12 @@ nav button.pro-tab.on{color:var(--gold2);background:#1b1810}
 
 <!-- ============ 5. SETTINGS ============ -->
 <div class="screen" id="s_settings">
-  <div class="sec">Appearance &amp; Themes</div>
+  <div class="sec">Appearance &amp; Player</div>
   <section class="card">
-    <div class="blk"><div class="t" style="font-weight:650;font-size:14px">App Theme</div>
-      <div class="pills" data-pill="theme">
-        <button class="pill" data-v="obsidian"><i style="background:#0b0c10;border:1px solid #444"></i>Obsidian</button>
-        <button class="pill" data-v="amoled"><i style="background:#000;border:1px solid #555"></i>AMOLED</button>
-        <button class="pill" data-v="light"><i style="background:#f3f5fa;border:1px solid #cbd5e1"></i>Light</button>
-        <button class="pill" data-v="gold"><i style="background:#d4af37"></i>Black &amp; Gold</button>
-        <button class="pill" data-v="ocean"><i style="background:#0c2d48"></i>Ocean</button>
-        <button class="pill" data-v="crimson"><i style="background:#4c0519"></i>Crimson</button>
-      </div></div>
-    <div class="blk"><div class="t" style="font-weight:650;font-size:14px">Accent Override</div>
-      <div class="pills" data-pill="accent">
-        <button class="pill" data-v="auto">Theme Default</button>
-        <button class="pill" data-v="cyan"><i style="background:#22d3ee"></i>Cyan</button>
-        <button class="pill" data-v="gold"><i style="background:#d4af37"></i>Gold</button>
-        <button class="pill" data-v="emerald"><i style="background:#10b981"></i>Emerald</button>
-        <button class="pill" data-v="violet"><i style="background:#8b5cf6"></i>Violet</button>
-        <button class="pill" data-v="rose"><i style="background:#f43f5e"></i>Rose</button>
-      </div></div>
+    <div class="row2" id="openThemesBtn" style="cursor:pointer">
+      <div><div class="t">Themes &amp; Skins</div><div class="d" id="curThemeLabel">Obsidian Cyber · MX Classic</div></div>
+      <span class="ibtn" style="pointer-events:none">Customize</span>
+    </div>
   </section>
 
   <div class="sec">Player &amp; Downloads</div>
@@ -457,6 +461,22 @@ nav button.pro-tab.on{color:var(--gold2);background:#1b1810}
   </div>
 </div></div>
 
+<!-- Themes & Skins Hub Modal -->
+<div class="modal hide" id="mThemes"><div class="mbox">
+  <div class="mhead"><h3>Themes &amp; Skins</h3><button class="ibtn" data-close="mThemes" type="button"><span data-ic="x"></span></button></div>
+  <div class="mode-tabs" style="margin-bottom:10px">
+    <button class="on" id="thTabApp" type="button">App Themes</button>
+    <button id="thTabPlayer" type="button">Player Skins</button>
+  </div>
+  <div id="thAppGrid" class="tgrid"></div>
+  <div id="thPlayerGrid" class="tgrid hide"></div>
+</div></div>
+<div class="nowbar hide" id="nowBar">
+  <div class="wavebars" id="nowWaves"><i></i><i></i><i></i></div>
+  <div class="nt" id="nowTitle">Playing</div>
+  <button class="ibtn" id="nowToggle" type="button">Pause</button>
+  <button class="ibtn" id="nowStop" type="button"><span data-ic="x"></span></button>
+</div>
 <nav>
   <button data-go="home" class="on" type="button"><span data-ic="download"></span>Download</button>
   <button data-go="library" type="button"><span data-ic="film"></span>Library</button>
@@ -509,17 +529,26 @@ let foldersList=[],activeFolder='__ALL__',libItems=[],plEntries=[],tmIdx=-1,tmRe
 
 /* ---------- Themes & Settings ---------- */
 const THEMES={
-  obsidian:{bg:'#0b0c10',card:'#12141c',card2:'#181b26',line:'#232736',txt:'#eef2ff',mut:'#8b93ab',acc:'#22d3ee',acc2:'#6366f1',nav:'rgba(15,17,24,.94)'},
-  amoled:{bg:'#000000',card:'#0a0b0e',card2:'#12141a',line:'#1f222b',txt:'#f8fafc',mut:'#71717a',acc:'#38bdf8',acc2:'#3b82f6',nav:'rgba(5,5,7,.96)'},
-  light:{bg:'#f3f5fa',card:'#ffffff',card2:'#eef1f7',line:'#dce2ec',txt:'#0f172a',mut:'#64748b',acc:'#0284c7',acc2:'#4f46e5',nav:'rgba(255,255,255,.94)'},
-  gold:{bg:'#09090b',card:'#101014',card2:'#171510',line:'#292418',txt:'#f5f5f4',mut:'#a8a29e',acc:'#d4af37',acc2:'#a17c1a',nav:'rgba(12,11,9,.96)'},
-  ocean:{bg:'#06131f',card:'#0b1d2e',card2:'#112940',line:'#1c3b57',txt:'#e0f2fe',mut:'#7dd3fc',acc:'#38bdf8',acc2:'#0ea5e9',nav:'rgba(6,19,31,.94)'},
-  crimson:{bg:'#12080c',card:'#1b0d13',card2:'#26121b',line:'#3b1a27',txt:'#fff1f2',mut:'#fda4af',acc:'#fb7185',acc2:'#e11d48',nav:'rgba(18,8,12,.94)'}
+  obsidian:{name:'Obsidian Cyber',sub:'Dark · Cyan',bg:'#0b0c10',card:'#12141c',card2:'#181b26',line:'#232736',txt:'#eef2ff',mut:'#8b93ab',acc:'#22d3ee',acc2:'#6366f1',nav:'rgba(15,17,24,.94)'},
+  gold:{name:'Royal Black & Gold',sub:'Matte · Gold',bg:'#09090b',card:'#101014',card2:'#171510',line:'#292418',txt:'#f5f5f4',mut:'#a8a29e',acc:'#d4af37',acc2:'#a17c1a',nav:'rgba(12,11,9,.96)'},
+  aurora:{name:'Midnight Aurora',sub:'Purple · Glow',bg:'#0e091a',card:'#171029',card2:'#21173b',line:'#322457',txt:'#f5f3ff',mut:'#a78bfa',acc:'#c084fc',acc2:'#7c3aed',nav:'rgba(14,9,26,.94)'},
+  ocean:{name:'Oceanic Glass',sub:'Navy · Sky',bg:'#06131f',card:'#0b1d2e',card2:'#112940',line:'#1c3b57',txt:'#e0f2fe',mut:'#7dd3fc',acc:'#38bdf8',acc2:'#0ea5e9',nav:'rgba(6,19,31,.94)'},
+  crimson:{name:'Velvet Crimson',sub:'Ruby · Rose',bg:'#12080c',card:'#1b0d13',card2:'#26121b',line:'#3b1a27',txt:'#fff1f2',mut:'#fda4af',acc:'#fb7185',acc2:'#e11d48',nav:'rgba(18,8,12,.94)'},
+  amoled:{name:'Pure AMOLED',sub:'Pitch Black',bg:'#000000',card:'#0a0b0e',card2:'#12141a',line:'#1f222b',txt:'#f8fafc',mut:'#71717a',acc:'#38bdf8',acc2:'#3b82f6',nav:'rgba(5,5,7,.96)'},
+  emerald:{name:'Emerald Matrix',sub:'Forest · Mint',bg:'#05120d',card:'#0a1d15',card2:'#102a1f',line:'#1a3d2e',txt:'#ecfdf5',mut:'#6ee7b7',acc:'#10b981',acc2:'#059669',nav:'rgba(5,18,13,.94)'},
+  light:{name:'Clean Daylight',sub:'Crisp · Light',bg:'#f3f5fa',card:'#ffffff',card2:'#eef1f7',line:'#dce2ec',txt:'#0f172a',mut:'#64748b',acc:'#0284c7',acc2:'#4f46e5',nav:'rgba(255,255,255,.94)'}
+};
+const PLAYER_SKINS={
+  classic:{name:'MX Classic',sub:'Sharp Cyan',bg:'#0b0c10',card:'#181b26',acc:'#22d3ee'},
+  aurora:{name:'Aurora Wavy',sub:'Purple · Gold',bg:'#140d24',card:'#271a45',acc:'#a78bfa'},
+  liquid:{name:'Liquid Glass',sub:'Frosted Blur',bg:'#07131e',card:'#10283d',acc:'#38bdf8'},
+  vinyl:{name:'Vinyl Gold',sub:'Black · Gold',bg:'#09090b',card:'#1b1710',acc:'#d4af37'},
+  minimal:{name:'Minimal OLED',sub:'Pure Black',bg:'#000000',card:'#121212',acc:'#ffffff'}
 };
 const ACCENTS={
   cyan:['#22d3ee','#0891b2'],gold:['#d4af37','#a17c1a'],emerald:['#10b981','#059669'],violet:['#8b5cf6','#6d28d9'],rose:['#f43f5e','#be123c']
 };
-const DEF={mode:'video',quality:'best',abr:'192',auto:false,paste:false,wifi:false,fast:true,subs:false,embedThumb:true,smartDns:true,mxPlayer:true,proxy:'',theme:'obsidian',accent:'auto',limit:'',retries:'1',incognito:false,sponsorBlock:false,channel:'stable'};
+const DEF={mode:'video',quality:'best',abr:'192',auto:false,paste:false,wifi:false,fast:true,subs:false,embedThumb:true,smartDns:true,mxPlayer:true,proxy:'',theme:'obsidian',accent:'auto',playerSkin:'classic',limit:'',retries:'1',incognito:false,sponsorBlock:false,channel:'stable'};
 let S=Object.assign({},DEF);
 try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem('dd_settings')||'{}'));}catch(e){}
 function saveS(){try{localStorage.setItem('dd_settings',JSON.stringify(S));}catch(e){}}
@@ -1181,4 +1210,79 @@ try{
     checkClipboardBanner();
   }
 }catch(e){}
+
+
+/* ---------- Themes & Skins Hub ---------- */
+function updateThemeLabel(){
+  const t=THEMES[S.theme]||THEMES.obsidian;
+  const p=PLAYER_SKINS[S.playerSkin]||PLAYER_SKINS.classic;
+  const el=$('#curThemeLabel');if(el)el.textContent=t.name+' · '+p.name;
+}
+updateThemeLabel();
+
+function renderThemeHub(){
+  const ag=$('#thAppGrid');ag.innerHTML='';
+  Object.keys(THEMES).forEach(k=>{
+    const t=THEMES[k];
+    const c=document.createElement('div');c.className='tcard'+(S.theme===k?' on':'');
+    c.innerHTML='<div class="tprev" style="background:'+t.bg+';border:1px solid '+t.line+'">'+
+      '<div class="tp-bar" style="background:'+t.acc+'"></div>'+
+      '<div class="tp-card" style="background:'+t.card+';border:1px solid '+t.line+'">'+
+      '<div class="tp-dot" style="background:'+t.acc+'"></div><div class="tp-line" style="background:'+t.txt+'"></div></div></div>'+
+      '<div class="tname"></div><div class="tsub"></div>';
+    c.querySelector('.tname').textContent=t.name;c.querySelector('.tsub').textContent=t.sub;
+    c.onclick=()=>{S.theme=k;S.accent='auto';saveS();applyTheme();syncSettings();updateThemeLabel();renderThemeHub();toast('Theme: '+t.name);};
+    ag.appendChild(c);
+  });
+
+  const pg=$('#thPlayerGrid');pg.innerHTML='';
+  Object.keys(PLAYER_SKINS).forEach(k=>{
+    const p=PLAYER_SKINS[k];
+    const c=document.createElement('div');c.className='tcard'+(S.playerSkin===k?' on':'');
+    c.innerHTML='<div class="tprev" style="background:'+p.bg+';border:1px solid rgba(255,255,255,.12)">'+
+      '<div class="tp-bar" style="background:'+p.acc+';width:40%"></div>'+
+      '<div class="tp-card" style="background:'+p.card+'"><div class="tp-dot" style="background:'+p.acc+'"></div>'+
+      '<div class="tp-line" style="background:#fff"></div></div></div>'+
+      '<div class="tname"></div><div class="tsub"></div>';
+    c.querySelector('.tname').textContent=p.name;c.querySelector('.tsub').textContent=p.sub;
+    c.onclick=()=>{
+      S.playerSkin=k;saveS();updateThemeLabel();renderThemeHub();
+      try{if(window.AndroidApp&&AndroidApp.setPlayerSkin)AndroidApp.setPlayerSkin(k);}catch(e){}
+      toast('Player Skin: '+p.name);
+    };
+    pg.appendChild(c);
+  });
+}
+
+$('#openThemesBtn').onclick=()=>{
+  renderThemeHub();
+  $('#thTabApp').classList.add('on');$('#thTabPlayer').classList.remove('on');
+  $('#thAppGrid').classList.remove('hide');$('#thPlayerGrid').classList.add('hide');
+  $('#mThemes').classList.remove('hide');
+};
+$('#thTabApp').onclick=()=>{
+  $('#thTabApp').classList.add('on');$('#thTabPlayer').classList.remove('on');
+  $('#thAppGrid').classList.remove('hide');$('#thPlayerGrid').classList.add('hide');
+};
+$('#thTabPlayer').onclick=()=>{
+  $('#thTabPlayer').classList.add('on');$('#thTabApp').classList.remove('on');
+  $('#thPlayerGrid').classList.remove('hide');$('#thAppGrid').classList.add('hide');
+};
+
+/* ---------- Now Playing Mini-Bar ---------- */
+async function pollNowPlaying(){
+  try{
+    const d=await(await fetch('/now-playing')).json();
+    const bar=$('#nowBar');
+    if(!d.active){bar.classList.add('hide');return;}
+    bar.classList.remove('hide');
+    $('#nowTitle').textContent=d.title||'Now Playing';
+    $('#nowToggle').textContent=d.playing?'Pause':'Play';$('#nowWaves').classList.toggle('paused',!d.playing);
+  }catch(e){}
+}
+$('#nowTitle').onclick=()=>{if(window.AndroidApp&&AndroidApp.reopenPlayer)AndroidApp.reopenPlayer();};
+$('#nowToggle').onclick=async()=>{await fetch('/player-control?cmd=toggle');setTimeout(pollNowPlaying,180);};
+$('#nowStop').onclick=async()=>{await fetch('/player-control?cmd=stop');$('#nowBar').classList.add('hide');};
+setInterval(pollNowPlaying,1500);
+pollNowPlaying();
 </script></body></html>

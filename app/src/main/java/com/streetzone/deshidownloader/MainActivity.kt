@@ -91,7 +91,7 @@ class MainActivity : Activity() {
         }
 
         handleIntent(intent)
-        web.loadUrl("http://127.0.0.1:${Engine.PORT}/?v=43")
+        web.loadUrl("http://127.0.0.1:${Engine.PORT}/?v=50")
 
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -250,6 +250,28 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun clearCookies() {
             Engine.cookiesFile().delete()
+        }
+
+        @JavascriptInterface
+        fun setPlayerSkin(skin: String) {
+            getSharedPreferences("deshi_prefs", MODE_PRIVATE).edit().putString("player_skin", skin).apply()
+        }
+
+        @JavascriptInterface
+        fun getPlayerSkin(): String {
+            return getSharedPreferences("deshi_prefs", MODE_PRIVATE).getString("player_skin", "classic") ?: "classic"
+        }
+
+        @JavascriptInterface
+        fun reopenPlayer() {
+            if (PlayerService.currentUri.isBlank()) return
+            runOnUiThread {
+                val i = Intent(this@MainActivity, PlayerActivity::class.java)
+                    .putExtra(PlayerActivity.EXTRA_URI, PlayerService.currentUri)
+                    .putExtra(PlayerActivity.EXTRA_TITLE, PlayerService.currentTitle)
+                    .putExtra(PlayerActivity.EXTRA_REOPEN, true)
+                startActivity(i)
+            }
         }
 
         @JavascriptInterface

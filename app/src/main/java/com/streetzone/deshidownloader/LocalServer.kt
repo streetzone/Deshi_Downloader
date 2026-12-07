@@ -184,6 +184,25 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                 }
                 path == "/backup-export" -> json(Engine.exportBackup())
                 path == "/backup-import" -> json(JSONObject().put("ok", Engine.importBackup(p("data"))))
+                path == "/now-playing" -> {
+                    val active = PlayerService.exoPlayer != null && PlayerService.currentUri.isNotBlank()
+                    val playing = PlayerService.exoPlayer?.isPlaying == true
+                    json(
+                        JSONObject()
+                            .put("active", active)
+                            .put("playing", playing)
+                            .put("title", PlayerService.currentTitle)
+                            .put("uri", PlayerService.currentUri)
+                    )
+                }
+                path == "/player-control" -> {
+                    val cmd = p("cmd")
+                    when (cmd) {
+                        "toggle" -> android.os.Handler(android.os.Looper.getMainLooper()).post { PlayerService.togglePlayPause(ctx) }
+                        "stop" -> android.os.Handler(android.os.Looper.getMainLooper()).post { PlayerService.stopPlayback(ctx) }
+                    }
+                    json(JSONObject().put("ok", true))
+                }
                 path == "/cache-clear" -> {
                     val freed = Engine.clearThumbCache()
                     json(JSONObject().put("ok", true).put("freed", freed))

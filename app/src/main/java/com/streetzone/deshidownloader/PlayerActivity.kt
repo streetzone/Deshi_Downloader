@@ -4,6 +4,7 @@ package com.streetzone.deshidownloader
 import android.app.Activity
 import android.app.PictureInPictureParams
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Canvas
@@ -13,7 +14,6 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
-import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -28,9 +28,8 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
-import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.common.Player
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import kotlin.math.abs
@@ -38,29 +37,31 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Professional MX-style native player powered by Media3 (ExoPlayer).
- * Zero emojis: uses custom Canvas vector icons, vertical brightness/volume slider HUDs,
- * horizontal seek HUD, double-tap +/-10s, playback speed, aspect ratio (Fit/Zoom/Stretch),
- * Picture-in-Picture (PiP), background audio toggle, rotation, and touch lock.
+ * MX-style native player backed by PlayerService (Foreground Media Notification + PiP + Gestures).
+ * - Pressing Back stops playback immediately unless Background Audio is toggled ON.
+ * - Includes Repeat One, Sleep Timer, Speed, Aspect Ratio, PiP, Screen Lock, and Vector HUDs.
  */
 class PlayerActivity : Activity() {
 
-    private var player: ExoPlayer? = null
+    private var player: androidx.media3.exoplayer.ExoPlayer? = null
     private lateinit var playerView: PlayerView
     private lateinit var topBar: LinearLayout
+    private lateinit var titleTv: TextView
     private lateinit var unlockPill: LinearLayout
     private lateinit var speedBtn: TextView
     private lateinit var fitBtn: TextView
+    private lateinit var sleepBtn: TextView
+    private lateinit var eqBtn: TextView
+    private lateinit var rootLayout: FrameLayout
+    private var skinAccent = 0xFF22D3EE.toInt()
+    private lateinit var repeatBtn: VectorIconView
     private lateinit var bgAudioBtn: VectorIconView
 
-    // Sleek vertical HUD (left = brightness, right = volume)
     private lateinit var vertHud: LinearLayout
     private lateinit var vertIcon: VectorIconView
-    private lateinit var vertTrack: View
     private lateinit var vertFill: View
     private lateinit var vertPct: TextView
 
-    // Center seek HUD
     private lateinit var seekHud: LinearLayout
     private lateinit var seekIcon: VectorIconView
     private lateinit var seekText: TextView
@@ -68,6 +69,8 @@ class PlayerActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private val speeds = floatArrayOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
     private var speedIndex = 2
+    private val sleepOptions = intArrayOf(0, 15, 30, 60)
+    private var sleepIndex = 0
     private val resizeModes = intArrayOf(
         AspectRatioFrameLayout.RESIZE_MODE_FIT,
         AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
@@ -76,8 +79,6 @@ class PlayerActivity : Activity() {
     private val resizeLabels = arrayOf("FIT", "ZOOM", "FULL")
     private var resizeIndex = 0
     private var locked = false
-    private var bgAudio = false
-    private var currentMediaUri = ""
 
     private lateinit var audioManager: AudioManager
     private var maxVolume = 15
@@ -108,10 +109,22 @@ class PlayerActivity : Activity() {
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
 
-        val uriStr = intent.getStringExtra(EXTRA_URI) ?: ""
-        val titleStr = intent.getStringExtra(EXTRA_TITLE) ?: "Deshi Player"
-
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        val skin = getSharedPreferences("deshi_prefs", Context.MODE_PRIVATE).getString("player_skin", "classic") ?: "classic"
+        skinAccent = when (skin) {
+            "aurora" -> 0xFFA78BFA.toInt()
+            "liquid" -> 0xFF38BDF8.toInt()
+            "vinyl" -> 0xFFD4AF37.toInt()
+            "minimal" -> 0xFFFFFFFF.toInt()
+            else -> 0xFF22D3EE.toInt()
+        }
+        val bgCol = when (skin) {
+            "aurora" -> 0xFF140D24.toInt()
+            "liquid" -> 0xFF07131E.toInt()
+            "vinyl" -> 0xFF09090B.toInt()
+            else -> Color.BLACK
+        }
+        val root = FrameLayout(this).apply { setBackgroundColor(bgCol) }
+        rootLayout = root
 
         playerView = PlayerView(this).apply {
             layoutParams = FrameLayout.LayoutParams(
@@ -124,12 +137,11 @@ class PlayerActivity : Activity() {
         }
         root.addView(playerView)
 
-        // Top MX-style bar (no emojis)
         topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(12), dp(10), dp(12))
-            setBackgroundColor(0xA6000000.toInt())
+            setPadding(dp(8), dp(10), dp(8), dp(10))
+            setBackgroundColor(if (skin == "liquid") 0x880B192C.toInt() else 0xA6000000.toInt())
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -137,19 +149,21 @@ class PlayerActivity : Activity() {
             )
         }
 
-        val backBtn = makeIconBtn(IconType.BACK) { finish() }
-        val titleTv = TextView(this).apply {
-            text = titleStr
+        val backBtn = makeIconBtn(IconType.BACK) { closeAndStopIfNeeded() }
+        titleTv = TextView(this).apply {
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(dp(10), 0, dp(8), 0)
+            setPadding(dp(8), 0, dp(6), 0)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
 
         speedBtn = makeTextPill("1.0x") { cycleSpeed() }
         fitBtn = makeTextPill("FIT") { cycleResize() }
+        sleepBtn = makeTextPill("SLP") { cycleSleep() }
+        eqBtn = makeTextPill("EQ") { cycleEq() }
+        repeatBtn = makeIconBtn(IconType.REPEAT) { toggleRepeat() }
         bgAudioBtn = makeIconBtn(IconType.HEADPHONES) { toggleBgAudio() }
         val pipBtn = makeIconBtn(IconType.PIP) { enterPip() }
         val rotBtn = makeIconBtn(IconType.ROTATE) { toggleOrientation() }
@@ -158,19 +172,24 @@ class PlayerActivity : Activity() {
         topBar.addView(backBtn)
         topBar.addView(titleTv)
         topBar.addView(speedBtn)
-        topBar.addView(spacer(6))
+        topBar.addView(spacer(4))
         topBar.addView(fitBtn)
-        topBar.addView(spacer(6))
+        topBar.addView(spacer(4))
+        topBar.addView(sleepBtn)
+        topBar.addView(spacer(4))
+        topBar.addView(eqBtn)
+        topBar.addView(spacer(4))
+        topBar.addView(repeatBtn)
+        topBar.addView(spacer(4))
         topBar.addView(bgAudioBtn)
-        topBar.addView(spacer(6))
+        topBar.addView(spacer(4))
         topBar.addView(pipBtn)
-        topBar.addView(spacer(6))
+        topBar.addView(spacer(4))
         topBar.addView(rotBtn)
-        topBar.addView(spacer(6))
+        topBar.addView(spacer(4))
         topBar.addView(lockBtn)
         root.addView(topBar)
 
-        // Vertical Slider HUD (Brightness / Volume)
         vertHud = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -185,9 +204,7 @@ class PlayerActivity : Activity() {
                 dp(54),
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER_VERTICAL or Gravity.END
-            ).apply {
-                setMargins(dp(24), 0, dp(24), 0)
-            }
+            ).apply { setMargins(dp(24), 0, dp(24), 0) }
         }
         vertIcon = VectorIconView(this, IconType.VOLUME, 0xFF22D3EE.toInt()).apply {
             layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
@@ -202,7 +219,6 @@ class PlayerActivity : Activity() {
                 cornerRadius = dp(99).toFloat()
             }
         }
-        vertTrack = barWrap
         vertFill = View(this).apply {
             background = GradientDrawable().apply {
                 setColor(0xFF22D3EE.toInt())
@@ -226,7 +242,6 @@ class PlayerActivity : Activity() {
         vertHud.addView(vertPct)
         root.addView(vertHud)
 
-        // Center Seek / Toast HUD
         seekHud = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -254,7 +269,6 @@ class PlayerActivity : Activity() {
         seekHud.addView(seekText)
         root.addView(seekHud)
 
-        // Floating unlock pill
         unlockPill = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -385,18 +399,28 @@ class PlayerActivity : Activity() {
             false
         }
 
+        attachIntent(intent)
+        scheduleHideBars()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        attachIntent(intent)
+    }
+
+    private fun attachIntent(i: Intent?) {
+        val reopen = i?.getBooleanExtra(EXTRA_REOPEN, false) ?: false
+        val uriStr = i?.getStringExtra(EXTRA_URI) ?: PlayerService.currentUri
+        val titleStr = i?.getStringExtra(EXTRA_TITLE) ?: PlayerService.currentTitle
+        titleTv.text = titleStr.ifBlank { "Deshi Player" }
         if (uriStr.isNotBlank()) {
-            currentMediaUri = uriStr
-            val exo = ExoPlayer.Builder(this).build()
+            val exo = PlayerService.ensurePlayer(this, uriStr, titleStr, reopen)
             player = exo
             playerView.player = exo
-            exo.setMediaItem(MediaItem.fromUri(Uri.parse(uriStr)))
-            exo.prepare()
-            val savedPos = getSharedPreferences("deshi_pos", MODE_PRIVATE).getLong(uriStr, 0L)
-            if (savedPos > 3000L) exo.seekTo(savedPos)
-            exo.playWhenReady = true
         }
-        scheduleHideBars()
+        bgAudioBtn.setIcon(IconType.HEADPHONES, if (PlayerService.bgAudioEnabled) 0xFF22D3EE.toInt() else Color.WHITE)
+        repeatBtn.setIcon(IconType.REPEAT, if (PlayerService.repeatEnabled) 0xFF22D3EE.toInt() else Color.WHITE)
     }
 
     private fun showVertHud(leftSide: Boolean, icon: IconType, fraction: Float) {
@@ -441,10 +465,33 @@ class PlayerActivity : Activity() {
         showSeekHud(IconType.FIT, "Screen: ${resizeLabels[resizeIndex]}")
     }
 
+    private fun cycleEq() {
+        val names = arrayOf("EQ", "BASS", "POP", "ROCK", "CLSC")
+        val next = (PlayerService.eqPresetIndex + 1) % names.size
+        PlayerService.applyEqPreset(next)
+        eqBtn.text = names[next]
+        showSeekHud(IconType.HEADPHONES, if (next == 0) "Equalizer: OFF" else "EQ: ${names[next]}")
+    }
+
+    private fun cycleSleep() {
+        sleepIndex = (sleepIndex + 1) % sleepOptions.size
+        val mins = sleepOptions[sleepIndex]
+        PlayerService.setSleepTimer(this, mins)
+        sleepBtn.text = if (mins == 0) "SLP" else "${mins}m"
+        showSeekHud(IconType.HEADPHONES, if (mins == 0) "Sleep Timer: OFF" else "Sleep Timer: ${mins} min")
+    }
+
+    private fun toggleRepeat() {
+        PlayerService.repeatEnabled = !PlayerService.repeatEnabled
+        player?.repeatMode = if (PlayerService.repeatEnabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+        repeatBtn.setIcon(IconType.REPEAT, if (PlayerService.repeatEnabled) 0xFF22D3EE.toInt() else Color.WHITE)
+        showSeekHud(IconType.REPEAT, if (PlayerService.repeatEnabled) "Loop: ON" else "Loop: OFF")
+    }
+
     private fun toggleBgAudio() {
-        bgAudio = !bgAudio
-        bgAudioBtn.setIcon(IconType.HEADPHONES, if (bgAudio) 0xFF22D3EE.toInt() else Color.WHITE)
-        showSeekHud(IconType.HEADPHONES, if (bgAudio) "Background Audio: ON" else "Background Audio: OFF")
+        PlayerService.bgAudioEnabled = !PlayerService.bgAudioEnabled
+        bgAudioBtn.setIcon(IconType.HEADPHONES, if (PlayerService.bgAudioEnabled) 0xFF22D3EE.toInt() else Color.WHITE)
+        showSeekHud(IconType.HEADPHONES, if (PlayerService.bgAudioEnabled) "Background Audio: ON" else "Background Audio: OFF")
     }
 
     private fun enterPip() {
@@ -459,7 +506,7 @@ class PlayerActivity : Activity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (player?.isPlaying == true && !bgAudio) {
+        if (player?.isPlaying == true && !PlayerService.bgAudioEnabled) {
             enterPip()
         }
     }
@@ -521,22 +568,39 @@ class PlayerActivity : Activity() {
         if (hasFocus) applyFullscreen()
     }
 
+    private fun closeAndStopIfNeeded() {
+        if (!PlayerService.bgAudioEnabled) {
+            PlayerService.stopPlayback(this)
+        } else {
+            PlayerService.refreshNotification(this)
+        }
+        finish()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (locked) {
+            unlockPill.visibility = View.VISIBLE
+            scheduleHideBars()
+            return
+        }
+        closeAndStopIfNeeded()
+    }
+
     override fun onStop() {
         super.onStop()
-        player?.let { p ->
-            if (currentMediaUri.isNotBlank() && p.currentPosition > 2000L) {
-                getSharedPreferences("deshi_pos", MODE_PRIVATE).edit().putLong(currentMediaUri, p.currentPosition).apply()
-            }
-        }
-        if (!bgAudio && !isInPictureInPictureMode) {
+        if (!PlayerService.bgAudioEnabled && !isInPictureInPictureMode && !isFinishing) {
             player?.pause()
+            PlayerService.refreshNotification(this)
         }
     }
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
-        player?.release()
-        player = null
+        playerView.player = null
+        if (isFinishing && !PlayerService.bgAudioEnabled) {
+            PlayerService.stopPlayback(this)
+        }
         super.onDestroy()
     }
 
@@ -550,8 +614,8 @@ class PlayerActivity : Activity() {
         return TextView(this).apply {
             text = label
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-            setPadding(dp(10), dp(5), dp(10), dp(5))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            setPadding(dp(8), dp(5), dp(8), dp(5))
             background = GradientDrawable().apply {
                 setColor(0x661F2937)
                 cornerRadius = dp(99).toFloat()
@@ -563,8 +627,8 @@ class PlayerActivity : Activity() {
 
     private fun makeIconBtn(type: IconType, onClick: () -> Unit): VectorIconView {
         return VectorIconView(this, type, Color.WHITE).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
-            setPadding(dp(7), dp(7), dp(7), dp(7))
+            layoutParams = LinearLayout.LayoutParams(dp(31), dp(31))
+            setPadding(dp(6), dp(6), dp(6), dp(6))
             background = GradientDrawable().apply {
                 setColor(0x661F2937)
                 cornerRadius = dp(99).toFloat()
@@ -584,10 +648,9 @@ class PlayerActivity : Activity() {
     }
 
     enum class IconType {
-        BACK, VOLUME, MUTE, BRIGHTNESS, SEEK_FWD, SEEK_BACK, LOCK, UNLOCK, ROTATE, PIP, FIT, HEADPHONES
+        BACK, VOLUME, MUTE, BRIGHTNESS, SEEK_FWD, SEEK_BACK, LOCK, UNLOCK, ROTATE, PIP, FIT, HEADPHONES, REPEAT
     }
 
-    /** Crisp custom vector icon rendered directly on Canvas—zero emojis. */
     class VectorIconView(
         ctx: Context,
         private var type: IconType,
@@ -621,21 +684,14 @@ class PlayerActivity : Activity() {
                 IconType.BACK -> {
                     canvas.drawLine(x(0.8f), y(0.5f), x(0.2f), y(0.5f), p)
                     val path = Path().apply {
-                        moveTo(x(0.45f), y(0.22f))
-                        lineTo(x(0.18f), y(0.5f))
-                        lineTo(x(0.45f), y(0.78f))
+                        moveTo(x(0.45f), y(0.22f)); lineTo(x(0.18f), y(0.5f)); lineTo(x(0.45f), y(0.78f))
                     }
                     canvas.drawPath(path, p)
                 }
                 IconType.VOLUME -> {
                     val cone = Path().apply {
-                        moveTo(x(0.15f), y(0.38f))
-                        lineTo(x(0.35f), y(0.38f))
-                        lineTo(x(0.56f), y(0.20f))
-                        lineTo(x(0.56f), y(0.80f))
-                        lineTo(x(0.35f), y(0.62f))
-                        lineTo(x(0.15f), y(0.62f))
-                        close()
+                        moveTo(x(0.15f), y(0.38f)); lineTo(x(0.35f), y(0.38f)); lineTo(x(0.56f), y(0.20f))
+                        lineTo(x(0.56f), y(0.80f)); lineTo(x(0.35f), y(0.62f)); lineTo(x(0.15f), y(0.62f)); close()
                     }
                     canvas.drawPath(cone, p)
                     canvas.drawArc(RectF(x(0.52f), y(0.34f), x(0.74f), y(0.66f)), -55f, 110f, false, p)
@@ -643,55 +699,34 @@ class PlayerActivity : Activity() {
                 }
                 IconType.MUTE -> {
                     val cone = Path().apply {
-                        moveTo(x(0.15f), y(0.38f))
-                        lineTo(x(0.35f), y(0.38f))
-                        lineTo(x(0.56f), y(0.20f))
-                        lineTo(x(0.56f), y(0.80f))
-                        lineTo(x(0.35f), y(0.62f))
-                        lineTo(x(0.15f), y(0.62f))
-                        close()
+                        moveTo(x(0.15f), y(0.38f)); lineTo(x(0.35f), y(0.38f)); lineTo(x(0.56f), y(0.20f))
+                        lineTo(x(0.56f), y(0.80f)); lineTo(x(0.35f), y(0.62f)); lineTo(x(0.15f), y(0.62f)); close()
                     }
                     canvas.drawPath(cone, p)
                     canvas.drawLine(x(0.68f), y(0.38f), x(0.88f), y(0.62f), p)
                     canvas.drawLine(x(0.88f), y(0.38f), x(0.68f), y(0.62f), p)
                 }
                 IconType.BRIGHTNESS -> {
-                    val cx = x(0.5f)
-                    val cy = y(0.5f)
-                    val r = minOf(w, h) * 0.20f
+                    val cx = x(0.5f); val cy = y(0.5f); val r = minOf(w, h) * 0.20f
                     canvas.drawCircle(cx, cy, r, p)
-                    val r1 = minOf(w, h) * 0.32f
-                    val r2 = minOf(w, h) * 0.44f
+                    val r1 = minOf(w, h) * 0.32f; val r2 = minOf(w, h) * 0.44f
                     for (i in 0 until 8) {
                         val a = Math.toRadians(i * 45.0)
                         canvas.drawLine(
-                            cx + (r1 * cos(a)).toFloat(),
-                            cy + (r1 * sin(a)).toFloat(),
-                            cx + (r2 * cos(a)).toFloat(),
-                            cy + (r2 * sin(a)).toFloat(),
-                            p
+                            cx + (r1 * cos(a)).toFloat(), cy + (r1 * sin(a)).toFloat(),
+                            cx + (r2 * cos(a)).toFloat(), cy + (r2 * sin(a)).toFloat(), p
                         )
                     }
                 }
                 IconType.SEEK_FWD -> {
-                    val p1 = Path().apply {
-                        moveTo(x(0.15f), y(0.25f)); lineTo(x(0.48f), y(0.5f)); lineTo(x(0.15f), y(0.75f)); close()
-                    }
-                    val p2 = Path().apply {
-                        moveTo(x(0.52f), y(0.25f)); lineTo(x(0.85f), y(0.5f)); lineTo(x(0.52f), y(0.75f)); close()
-                    }
-                    canvas.drawPath(p1, p)
-                    canvas.drawPath(p2, p)
+                    val p1 = Path().apply { moveTo(x(0.15f), y(0.25f)); lineTo(x(0.48f), y(0.5f)); lineTo(x(0.15f), y(0.75f)); close() }
+                    val p2 = Path().apply { moveTo(x(0.52f), y(0.25f)); lineTo(x(0.85f), y(0.5f)); lineTo(x(0.52f), y(0.75f)); close() }
+                    canvas.drawPath(p1, p); canvas.drawPath(p2, p)
                 }
                 IconType.SEEK_BACK -> {
-                    val p1 = Path().apply {
-                        moveTo(x(0.85f), y(0.25f)); lineTo(x(0.52f), y(0.5f)); lineTo(x(0.85f), y(0.75f)); close()
-                    }
-                    val p2 = Path().apply {
-                        moveTo(x(0.48f), y(0.25f)); lineTo(x(0.15f), y(0.5f)); lineTo(x(0.48f), y(0.75f)); close()
-                    }
-                    canvas.drawPath(p1, p)
-                    canvas.drawPath(p2, p)
+                    val p1 = Path().apply { moveTo(x(0.85f), y(0.25f)); lineTo(x(0.52f), y(0.5f)); lineTo(x(0.85f), y(0.75f)); close() }
+                    val p2 = Path().apply { moveTo(x(0.48f), y(0.25f)); lineTo(x(0.15f), y(0.5f)); lineTo(x(0.48f), y(0.75f)); close() }
+                    canvas.drawPath(p1, p); canvas.drawPath(p2, p)
                 }
                 IconType.LOCK -> {
                     canvas.drawRoundRect(RectF(x(0.22f), y(0.46f), x(0.78f), y(0.86f)), dpF(3), dpF(3), p)
@@ -703,9 +738,7 @@ class PlayerActivity : Activity() {
                 }
                 IconType.ROTATE -> {
                     canvas.drawArc(RectF(x(0.18f), y(0.18f), x(0.82f), y(0.82f)), -60f, 280f, false, p)
-                    val arr = Path().apply {
-                        moveTo(x(0.66f), y(0.16f)); lineTo(x(0.84f), y(0.24f)); lineTo(x(0.74f), y(0.40f))
-                    }
+                    val arr = Path().apply { moveTo(x(0.66f), y(0.16f)); lineTo(x(0.84f), y(0.24f)); lineTo(x(0.74f), y(0.40f)) }
                     canvas.drawPath(arr, p)
                 }
                 IconType.PIP -> {
@@ -724,6 +757,17 @@ class PlayerActivity : Activity() {
                     canvas.drawRoundRect(RectF(x(0.16f), y(0.50f), x(0.32f), y(0.80f)), dpF(3), dpF(3), p)
                     canvas.drawRoundRect(RectF(x(0.68f), y(0.50f), x(0.84f), y(0.80f)), dpF(3), dpF(3), p)
                 }
+                IconType.REPEAT -> {
+                    val top = Path().apply {
+                        moveTo(x(0.20f), y(0.45f)); lineTo(x(0.20f), y(0.30f)); lineTo(x(0.78f), y(0.30f))
+                        moveTo(x(0.66f), y(0.18f)); lineTo(x(0.80f), y(0.30f)); lineTo(x(0.66f), y(0.42f))
+                    }
+                    val bot = Path().apply {
+                        moveTo(x(0.80f), y(0.55f)); lineTo(x(0.80f), y(0.70f)); lineTo(x(0.22f), y(0.70f))
+                        moveTo(x(0.34f), y(0.58f)); lineTo(x(0.20f), y(0.70f)); lineTo(x(0.34f), y(0.82f))
+                    }
+                    canvas.drawPath(top, p); canvas.drawPath(bot, p)
+                }
             }
         }
 
@@ -734,5 +778,6 @@ class PlayerActivity : Activity() {
     companion object {
         const val EXTRA_URI = "uri"
         const val EXTRA_TITLE = "title"
+        const val EXTRA_REOPEN = "reopen"
     }
 }
