@@ -3,6 +3,8 @@ package com.streetzone.deshidownloader
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.RecoverableSecurityException
+import android.provider.MediaStore
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -278,6 +280,29 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun requestDeleteUri(uriText: String) {
+            val uri = try { Uri.parse(uriText) } catch (_: Exception) { return }
+            runOnUiThread {
+                try {
+                    if (contentResolver.delete(uri, null, null) > 0) return@runOnUiThread
+                } catch (rse: RecoverableSecurityException) {
+                    try {
+                        @Suppress("DEPRECATION")
+                        startIntentSenderForResult(rse.userAction.actionIntent.intentSender, REQ_DELETE, null, 0, 0, 0)
+                        return@runOnUiThread
+                    } catch (_: Throwable) {}
+                } catch (_: Throwable) {}
+                if (Build.VERSION.SDK_INT >= 30) {
+                    try {
+                        val pi = MediaStore.createDeleteRequest(contentResolver, listOf(uri))
+                        @Suppress("DEPRECATION")
+                        startIntentSenderForResult(pi.intentSender, REQ_DELETE, null, 0, 0, 0)
+                    } catch (_: Throwable) {}
+                }
+            }
+        }
+
+        @JavascriptInterface
         fun openFile(uriText: String, name: String) {
             val uri: Uri = try {
                 Uri.parse(uriText)
@@ -297,5 +322,6 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQ_BROWSER = 4041
+        private const val REQ_DELETE = 4042
     }
 }

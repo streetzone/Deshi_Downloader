@@ -935,7 +935,13 @@ $('#tmVaultBtn').onclick=async()=>{
   toast('Moving to Private Vault...');
   const d=await(await fetch('/vault-move-in?i='+tmIdx)).json();
   $('#toolsModal').classList.add('hide');
-  if(d.ok){if(tmReload)tmReload();toast('Hidden in Private Vault');}else toast('Failed');
+  if(d.ok){
+    if(!d.deleted&&d.uri&&window.AndroidApp&&AndroidApp.requestDeleteUri){
+      AndroidApp.requestDeleteUri(d.uri);
+    }
+    if(tmReload)tmReload();
+    toast('Hidden in Private Vault');
+  }else toast('Failed');
 };
 $('#tmMp3Btn').onclick=async()=>{
   $('#tmMp3Btn').disabled=true;toast('Extracting MP3...');
@@ -972,7 +978,7 @@ $('#qIncognito').onclick=()=>{S.incognito=!S.incognito;saveS();syncSettings();to
 $('#qSponsor').onclick=()=>{S.sponsorBlock=!S.sponsorBlock;saveS();syncSettings();toast(S.sponsorBlock?'SponsorBlock ON':'SponsorBlock OFF');};
 $('#qSpeed').onclick=()=>$('#mSpeed').classList.remove('hide');
 
-$('#tileVault').onclick=()=>{$('#mVault').classList.remove('hide');loadVaultState();};
+$('#tileVault').onclick=()=>{bioAutoPrompted=false;$('#mVault').classList.remove('hide');loadVaultState();};
 $('#tileSchedule').onclick=()=>{$('#mSchedule').classList.remove('hide');loadSchedules();};
 $('#tileBulk').onclick=()=>$('#mBulk').classList.remove('hide');
 $('#tilePlaylist').onclick=()=>$('#mPlaylist').classList.remove('hide');
@@ -983,12 +989,23 @@ $('#tileCookies').onclick=()=>{
 $('#tileBackup').onclick=()=>$('#mBackup').classList.remove('hide');
 
 /* Vault */
+let bioAutoPrompted=false;
 async function loadVaultState(){
   let st;try{st=await(await fetch('/vault-status')).json();}catch(e){return;}
   $('#vaultSetup').classList.toggle('hide',st.hasPin);
   $('#vaultLockBox').classList.toggle('hide',!st.hasPin||vaultUnlocked);
   $('#vaultBody').classList.toggle('hide',!st.hasPin||!vaultUnlocked);
-  try{$('#vBioBtn').classList.toggle('hide',!(window.AndroidApp&&AndroidApp.canBiometric()));}catch(e){}
+  let hasBio=false;
+  try{hasBio=!!(window.AndroidApp&&AndroidApp.canBiometric());}catch(e){}
+  $('#vBioBtn').classList.toggle('hide',!hasBio);
+  if(st.hasPin&&!vaultUnlocked){
+    if(hasBio&&!bioAutoPrompted){
+      bioAutoPrompted=true;
+      setTimeout(()=>{try{AndroidApp.biometricAuth();}catch(e){}},120);
+    }else{
+      setTimeout(()=>$('#vPinInp').focus(),120);
+    }
+  }
   if(vaultUnlocked)loadVaultList();
 }
 $('#vSetPinBtn').onclick=async()=>{

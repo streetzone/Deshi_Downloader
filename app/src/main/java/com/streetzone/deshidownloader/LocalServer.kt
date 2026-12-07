@@ -138,7 +138,7 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                 path == "/vault-pin-set" -> json(JSONObject().put("ok", Engine.setVaultPin(p("pin"))))
                 path == "/vault-pin-check" -> json(JSONObject().put("ok", Engine.checkVaultPin(p("pin"))))
                 path == "/vault-list" -> json(JSONObject().put("items", Engine.vaultList()))
-                path == "/vault-move-in" -> json(JSONObject().put("ok", Engine.moveLibraryToVault(p("i", "-1").toIntOrNull() ?: -1)))
+                path == "/vault-move-in" -> json(Engine.moveLibraryToVault(p("i", "-1").toIntOrNull() ?: -1))
                 path == "/vault-restore" -> json(JSONObject().put("ok", Engine.restoreFromVault(p("i", "-1").toIntOrNull() ?: -1)))
                 path == "/vault-remove" -> json(JSONObject().put("ok", Engine.deleteFromVault(p("i", "-1").toIntOrNull() ?: -1)))
                 path == "/vault-thumb" -> {
@@ -153,7 +153,7 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                 }
                 path.startsWith("/vault-file/") -> {
                     val name = File(path.removePrefix("/vault-file/")).name
-                    serveLocalFile(session, Engine.vaultFile(name), q.containsKey("inline"))
+                    serveLocalFile(session, Engine.vaultFile(name), name, q.containsKey("inline"))
                 }
                 // Schedule endpoints
                 path == "/schedules" -> json(JSONObject().put("items", Engine.schedules()))
@@ -215,7 +215,7 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
         override fun close() { raf.close() }
     }
 
-    private fun serveLocalFile(session: IHTTPSession, f: File?, inline: Boolean): NanoHTTPD.Response {
+    private fun serveLocalFile(session: IHTTPSession, f: File?, displayName: String, inline: Boolean): NanoHTTPD.Response {
         if (f == null || !f.isFile) return text(NanoHTTPD.Response.Status.NOT_FOUND, "not found")
         val size = f.length()
         var start = 0L
@@ -239,11 +239,11 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
         val length = end - start + 1
         val status = if (partial) NanoHTTPD.Response.Status.PARTIAL_CONTENT else NanoHTTPD.Response.Status.OK
         val resp = NanoHTTPD.newFixedLengthResponse(
-            status, Engine.mime(f.name), LocalRangeStream(RandomAccessFile(f, "r"), start, length), length
+            status, Engine.mime(displayName), LocalRangeStream(RandomAccessFile(f, "r"), start, length), length
         )
         resp.addHeader("Accept-Ranges", "bytes")
         if (partial) resp.addHeader("Content-Range", "bytes $start-$end/$size")
-        val enc = URLEncoder.encode(f.name, "UTF-8").replace("+", "%20")
+        val enc = URLEncoder.encode(displayName, "UTF-8").replace("+", "%20")
         resp.addHeader("Content-Disposition", (if (inline) "inline" else "attachment") + "; filename*=UTF-8''" + enc)
         return resp
     }

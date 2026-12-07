@@ -580,7 +580,11 @@ object Engine {
     fun mime(name: String) = mimeOf(name)
 
     // ----------------------------------------------------------------- Private Vault (app-private storage)
-    fun vaultDir(): File = File(app.filesDir, "vault").apply { mkdirs() }
+    fun vaultDir(): File = File(app.filesDir, "vault").apply {
+        mkdirs()
+        val nm = File(this, ".nomedia")
+        if (!nm.exists()) try { nm.createNewFile() } catch (_: Throwable) {}
+    }
     private fun vaultIndexFile(): File = File(app.filesDir, "vault.json")
     private fun vaultPinFile(): File = File(app.filesDir, "vault_pin.txt")
 
@@ -612,44 +616,62 @@ object Engine {
 
     fun vaultFile(name: String): File? {
         val safe = File(name).name
+        val arr = vaultList()
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            if (o.optString("name") == safe) {
+                val stored = o.optString("stored", safe)
+                val f = File(vaultDir(), stored)
+                if (f.isFile) return f
+            }
+        }
         val f = File(vaultDir(), safe)
         return if (f.isFile) f else null
     }
 
     @Synchronized
     private fun saveToVault(src: File, mode: String) {
-        val dst = File(vaultDir(), src.name)
+        val storedName = UUID.randomUUID().toString().replace("-", "") + ".vault"
+        val dst = File(vaultDir(), storedName)
         src.inputStream().use { inp -> dst.outputStream().use { inp.copyTo(it, 256 * 1024) } }
         val arr = vaultList()
         val out = JSONArray()
         out.put(
             JSONObject()
-                .put("name", dst.name)
+                .put("name", src.name)
+                .put("stored", storedName)
                 .put("size", dst.length())
                 .put("ts", System.currentTimeMillis())
                 .put("mode", mode)
         )
         for (i in 0 until arr.length()) {
-            if (arr.getJSONObject(i).optString("name") != dst.name) out.put(arr.get(i))
+            if (arr.getJSONObject(i).optString("name") != src.name) out.put(arr.get(i))
         }
         vaultIndexFile().writeText(out.toString())
     }
 
     @Synchronized
-    fun moveLibraryToVault(i: Int): Boolean {
+    fun moveLibraryToVault(i: Int): JSONObject {
         val arr = history()
-        if (i < 0 || i >= arr.length()) return false
+        if (i < 0 || i >= arr.length()) return JSONObject().put("ok", false)
         val item = arr.getJSONObject(i)
-        val uri = Uri.parse(item.getString("uri"))
+        val uriStr = item.getString("uri")
+        val uri = Uri.parse(uriStr)
         val name = item.getString("name")
         val mode = item.optString("mode", "video")
         val tmp = File(app.cacheDir, "vtmp_${UUID.randomUUID().toString().take(6)}_$name")
         try {
             app.contentResolver.openInputStream(uri)?.use { inp -> tmp.outputStream().use { inp.copyTo(it, 256 * 1024) } }
-                ?: return false
+                ?: return JSONObject().put("ok", false)
             saveToVault(tmp, mode)
-            historyRemove(i, true)
-            return true
+            var deleted = false
+            try {
+                deleted = app.contentResolver.delete(uri, null, null) > 0
+            } catch (_: Throwable) {
+                deleted = false
+            }
+            historyRemove(i, false)
+            return JSONObject().put("ok", true).put("deleted", deleted).put("uri", uriStr)
         } finally {
             tmp.delete()
         }
