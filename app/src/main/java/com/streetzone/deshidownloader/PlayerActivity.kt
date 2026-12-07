@@ -165,7 +165,7 @@ class PlayerActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         val lockBtn = makeIconBtn(IconType.LOCK) { toggleLock(true) }
-        val menuBtn = makeIconBtn(IconType.MENU) { openOptionsMenu() }
+        val menuBtn = makeIconBtn(IconType.MENU) { showPlayerMenu() }
 
         topBar.addView(backBtn)
         topBar.addView(titleTv)
@@ -498,7 +498,7 @@ class PlayerActivity : Activity() {
         return scrim
     }
 
-    private fun openOptionsMenu() {
+    private fun showPlayerMenu() {
         syncMenuLabels()
         menuScrim.visibility = View.VISIBLE
     }
