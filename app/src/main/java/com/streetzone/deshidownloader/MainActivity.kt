@@ -25,6 +25,8 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import androidx.core.content.FileProvider
+import java.io.File
 import org.json.JSONObject
 
 class MainActivity : Activity() {
@@ -91,7 +93,7 @@ class MainActivity : Activity() {
         }
 
         handleIntent(intent)
-        web.loadUrl("http://127.0.0.1:${Engine.PORT}/?v=61")
+        web.loadUrl("http://127.0.0.1:${Engine.PORT}/?v=62")
 
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -331,6 +333,22 @@ class MainActivity : Activity() {
                         @Suppress("DEPRECATION")
                         startIntentSenderForResult(pi.intentSender, REQ_DELETE, null, 0, 0, 0)
                     } catch (_: Throwable) {}
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun installUpdateApk() {
+            runOnUiThread {
+                try {
+                    val f = File(cacheDir, "update.apk")
+                    if (!f.isFile) return@runOnUiThread
+                    val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", f)
+                    val i = Intent(Intent.ACTION_VIEW)
+                        .setDataAndType(uri, "application/vnd.android.package-archive")
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(i)
+                } catch (_: Throwable) {
                 }
             }
         }

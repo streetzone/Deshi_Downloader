@@ -219,6 +219,12 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                     }
                     json(JSONObject().put("ok", true))
                 }
+                path == "/app-update-check" -> json(Engine.checkAppUpdate())
+                path == "/app-update-start" -> {
+                    Engine.startAppUpdateDownload(p("url"))
+                    json(JSONObject().put("ok", true))
+                }
+                path == "/app-update-status" -> json(Engine.appUpdateStatus())
                 path == "/cache-clear" -> {
                     val freed = Engine.clearThumbCache()
                     json(JSONObject().put("ok", true).put("freed", freed))

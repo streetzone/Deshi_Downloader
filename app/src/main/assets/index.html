@@ -199,6 +199,44 @@ nav button.pro-tab.on{color:var(--gold2);background:#1b170e}
 .ndot{position:absolute;top:6px;right:18%;width:7px;height:7px;border-radius:50%;background:var(--gold)}
 .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);color:var(--txt);padding:10px 16px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:90%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .toast.show{opacity:1}
+
+/* Full-Transform Theme Graphics, Fonts, Shapes & Sliding Bars */
+body[data-theme="obsidian"] .bar i{background:linear-gradient(90deg,#22d3ee,#6366f1,#22d3ee);background-size:200% 100%;animation:slideBar 1.8s linear infinite}
+body[data-theme="gold"]{--r:12px;font-family:Georgia,"Times New Roman",serif}
+body[data-theme="gold"] h1,body[data-theme="gold"] h2,body[data-theme="gold"] h3{letter-spacing:.6px;font-weight:700}
+body[data-theme="gold"] .card{box-shadow:inset 0 1px 0 rgba(212,175,55,.22),0 6px 24px rgba(0,0,0,.4)}
+body[data-theme="gold"] .bar i{background:linear-gradient(90deg,#b88c24,#f3d98b,#b88c24);background-size:200% 100%;animation:slideBar 2.2s linear infinite}
+
+body[data-theme="liquid"]{--r:24px}
+body[data-theme="liquid"]:before{height:380px;background:radial-gradient(circle at 20% 15%,rgba(56,189,248,.22),transparent 45%),radial-gradient(circle at 80% 25%,rgba(129,140,248,.22),transparent 50%);animation:floatBg 9s ease-in-out infinite alternate}
+body[data-theme="liquid"] .card{background:rgba(15,28,44,.62);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-color:rgba(125,211,252,.22)}
+body[data-theme="liquid"] .bar i{background:repeating-linear-gradient(-45deg,#38bdf8,#38bdf8 10px,#0ea5e9 10px,#0ea5e9 20px);background-size:200% 100%;animation:slideBar 1.2s linear infinite}
+
+body[data-theme="aurora"]{--r:20px}
+body[data-theme="aurora"]:before{height:360px;background:radial-gradient(ellipse at 30% 0%,rgba(192,132,252,.28),transparent 55%),radial-gradient(ellipse at 75% 15%,rgba(236,72,153,.22),transparent 55%);animation:floatBg 7s ease-in-out infinite alternate}
+body[data-theme="aurora"] .bar i{background:linear-gradient(90deg,#c084fc,#ec4899,#38bdf8,#c084fc);background-size:300% 100%;animation:slideBar 2s linear infinite}
+
+body[data-theme="emerald"]{--r:6px;font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
+body[data-theme="emerald"]:before{height:100vh;background:repeating-linear-gradient(0deg,rgba(16,185,129,.035) 0,rgba(16,185,129,.035) 1px,transparent 1px,transparent 4px)}
+body[data-theme="emerald"] .card{border-color:rgba(16,185,129,.35)}
+body[data-theme="emerald"] .bar i{background:repeating-linear-gradient(90deg,#10b981 0,#10b981 8px,transparent 8px,transparent 11px);animation:slideBar 1.4s linear infinite}
+
+body[data-theme="crimson"]{--r:18px}
+body[data-theme="crimson"] h1{letter-spacing:-.5px;text-transform:uppercase;font-size:18px}
+body[data-theme="crimson"]:before{height:300px;background:radial-gradient(ellipse at 50% 0%,rgba(244,63,94,.24),transparent 70%);animation:pulseBg 4.5s ease-in-out infinite alternate}
+body[data-theme="crimson"] .bar i{background:linear-gradient(90deg,#e11d48,#fb7185,#f59e0b);background-size:200% 100%;animation:slideBar 1.6s linear infinite}
+
+body[data-theme="amoled"]{--r:14px}
+body[data-theme="amoled"]:before{display:none}
+body[data-theme="amoled"] .card{box-shadow:none}
+
+body[data-theme="light"]{--r:18px}
+body[data-theme="light"] .card{box-shadow:0 4px 18px rgba(15,23,42,.06)}
+body[data-theme="light"] .bar i{background:linear-gradient(90deg,#0284c7,#4f46e5,#0284c7);background-size:200% 100%;animation:slideBar 1.8s linear infinite}
+
+@keyframes slideBar{0%{background-position:0% 0}100%{background-position:200% 0}}
+@keyframes floatBg{0%{transform:translateY(0) scale(1)}100%{transform:translateY(14px) scale(1.06)}}
+@keyframes pulseBg{0%{opacity:.7}100%{opacity:1}}
 </style></head><body>
 <div class="wrap">
 
@@ -207,12 +245,12 @@ nav button.pro-tab.on{color:var(--gold2);background:#1b170e}
     <div class="logo"><svg class="i" viewBox="0 0 24 24" data-ic="download"></svg></div>
     <div>
       <h1>Deshi Downloader</h1>
-      <div class="sub">Created by Sudip <span class="ver-pill">v6.1</span></div>
+      <div class="sub">Created by Sudip <span class="ver-pill">v6.2</span></div>
     </div>
   </div>
   <div class="hright">
     <span class="pro-chip hide" id="proHeaderBadge">Pro</span>
-    <button class="icon-pill" id="quickThemeBtn" type="button" title="Themes &amp; Skins"><span data-ic="palette"></span></button>
+    <button class="icon-pill hide" id="quickThemeBtn" type="button" title="Themes &amp; Skins"><span data-ic="palette"></span></button>
   </div>
 </header>
 
@@ -359,10 +397,6 @@ nav button.pro-tab.on{color:var(--gold2);background:#1b170e}
 <div class="screen" id="s_settings">
   <div class="sec">Appearance &amp; Player</div>
   <section class="card">
-    <div class="row2" id="openThemesBtn" style="cursor:pointer">
-      <div><div class="t">Themes &amp; Skins</div><div class="d" id="curThemeLabel">Obsidian Cyber · MX Classic</div></div>
-      <span class="ibtn" style="pointer-events:none">Customize</span>
-    </div>
     <div class="row2"><div><div class="t">MX-style native player</div><div class="d">Gesture HUD, Equalizer, PiP &amp; Background Audio</div></div><button class="sw" data-sw="mxPlayer" type="button"></button></div>
   </section>
 
@@ -401,8 +435,12 @@ nav button.pro-tab.on{color:var(--gold2);background:#1b170e}
         <button class="pill" data-v="nightly">Nightly (Fast Fixes)</button>
       </div></div>
     <div class="row" style="margin-top:12px">
+      <button class="upd" id="appUpdBtn" type="button"><span data-ic="download"></span><span class="lab">App Update</span></button>
       <button class="upd" id="updBtn" type="button"><span data-ic="refresh"></span><span class="lab">Update yt-dlp</span></button>
+    </div>
+    <div class="row" style="margin-top:8px">
       <button class="upd" id="clearCacheBtn" type="button"><span data-ic="trash"></span><span class="lab">Clear Cache</span></button>
+      <a class="upd" href="https://github.com/streetzone/Deshi_Downloader/releases" style="text-decoration:none"><span data-ic="globe"></span>All Releases</a>
     </div>
   </section>
 </div>
@@ -555,6 +593,23 @@ nav button.pro-tab.on{color:var(--gold2);background:#1b170e}
   </div>
 </div></div>
 
+<!-- App Update Popup Modal -->
+<div class="modal hide" id="mAppUpdate"><div class="mbox">
+  <div class="mhandle"></div>
+  <div class="mhead"><h3>App Update Available</h3><button class="ibtn" data-close="mAppUpdate" type="button"><span data-ic="x"></span></button></div>
+  <div id="auInfo" style="font-size:13.5px;color:var(--txt);margin-bottom:6px;font-weight:700"></div>
+  <div style="font-size:12px;color:var(--mut);margin-bottom:12px">Your downloads, folders &amp; Vault stay completely safe. Settings are backed up automatically.</div>
+  <div id="auProgWrap" class="hide" style="margin-bottom:12px">
+    <div class="jtop"><span style="font-size:12.5px">Downloading update...</span><span class="jpct" id="auPct">0%</span></div>
+    <div class="bar"><i id="auBar" style="width:0%"></i></div>
+  </div>
+  <button class="btn small" id="auNowBtn" type="button" style="margin-bottom:8px">Update Now</button>
+  <div class="row" style="margin-top:0">
+    <button class="btn ghost small" id="auLaterBtn" type="button">Remind Later</button>
+    <button class="btn ghost small" id="auSkipBtn" type="button">Skip Version</button>
+  </div>
+</div></div>
+
 <!-- 10. Themes & Skins Hub -->
 <div class="modal hide" id="mThemes"><div class="mbox">
   <div class="mhandle"></div>
@@ -628,13 +683,13 @@ let foldersList=[],activeFolder='__ALL__',libItems=[],plEntries=[],tmIdx=-1,tmRe
 
 /* ---------- Themes & Settings ---------- */
 const THEMES={
-  obsidian:{name:'Obsidian Cyber',sub:'Dark · Cyan',bg:'#0b0c10',card:'#11131a',card2:'#171a24',line:'#232736',txt:'#eef2ff',mut:'#8b93ab',acc:'#22d3ee',acc2:'#6366f1',nav:'rgba(13,15,22,.92)'},
-  gold:{name:'Royal Black & Gold',sub:'Matte · Gold',bg:'#08080a',card:'#101014',card2:'#161410',line:'#292418',txt:'#f5f5f4',mut:'#a8a29e',acc:'#d4af37',acc2:'#a17c1a',nav:'rgba(12,11,9,.96)'},
+  obsidian:{name:'Obsidian Cyber',sub:'Default · Neon Slide',bg:'#0b0c10',card:'#11131a',card2:'#171a24',line:'#232736',txt:'#eef2ff',mut:'#8b93ab',acc:'#22d3ee',acc2:'#6366f1',nav:'rgba(13,15,22,.92)'},
+  gold:{name:'Royal Black & Gold',sub:'Serif · Luxury Gold',bg:'#08080a',card:'#101014',card2:'#161410',line:'#292418',txt:'#f5f5f4',mut:'#a8a29e',acc:'#d4af37',acc2:'#a17c1a',nav:'rgba(12,11,9,.96)'},
   aurora:{name:'Midnight Aurora',sub:'Purple · Glow',bg:'#0e091a',card:'#160f28',card2:'#201639',line:'#322457',txt:'#f5f3ff',mut:'#a78bfa',acc:'#c084fc',acc2:'#7c3aed',nav:'rgba(14,9,26,.94)'},
-  ocean:{name:'Oceanic Glass',sub:'Navy · Sky',bg:'#06131f',card:'#0b1d2e',card2:'#112940',line:'#1c3b57',txt:'#e0f2fe',mut:'#7dd3fc',acc:'#38bdf8',acc2:'#0ea5e9',nav:'rgba(6,19,31,.94)'},
+  liquid:{name:'Liquid Glass',sub:'Blur · Wave Slide',bg:'#06131f',card:'#0b1d2e',card2:'#112940',line:'#1c3b57',txt:'#e0f2fe',mut:'#7dd3fc',acc:'#38bdf8',acc2:'#0ea5e9',nav:'rgba(6,19,31,.92)'},
   crimson:{name:'Velvet Crimson',sub:'Ruby · Rose',bg:'#12080c',card:'#1b0d13',card2:'#26121b',line:'#3b1a27',txt:'#fff1f2',mut:'#fda4af',acc:'#fb7185',acc2:'#e11d48',nav:'rgba(18,8,12,.94)'},
   amoled:{name:'Pure AMOLED',sub:'Pitch Black',bg:'#000000',card:'#0a0b0e',card2:'#12141a',line:'#1f222b',txt:'#f8fafc',mut:'#71717a',acc:'#38bdf8',acc2:'#3b82f6',nav:'rgba(5,5,7,.96)'},
-  emerald:{name:'Emerald Matrix',sub:'Forest · Mint',bg:'#05120d',card:'#0a1d15',card2:'#102a1f',line:'#1a3d2e',txt:'#ecfdf5',mut:'#6ee7b7',acc:'#10b981',acc2:'#059669',nav:'rgba(5,18,13,.94)'},
+  emerald:{name:'Terminal Matrix',sub:'Mono · Grid Scan',bg:'#05120d',card:'#0a1d15',card2:'#102a1f',line:'#1a3d2e',txt:'#ecfdf5',mut:'#6ee7b7',acc:'#10b981',acc2:'#059669',nav:'rgba(5,18,13,.94)'},
   light:{name:'Clean Daylight',sub:'Crisp · Light',bg:'#f3f5fa',card:'#ffffff',card2:'#eef1f7',line:'#dce2ec',txt:'#0f172a',mut:'#64748b',acc:'#0284c7',acc2:'#4f46e5',nav:'rgba(255,255,255,.94)'}
 };
 const PLAYER_SKINS={
@@ -650,7 +705,9 @@ try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem('dd_settings')||'{}')
 function saveS(){try{localStorage.setItem('dd_settings',JSON.stringify(S));}catch(e){}}
 
 function applyTheme(){
-  const t=THEMES[S.theme]||THEMES.obsidian;
+  const key=THEMES[S.theme]?S.theme:'obsidian';
+  document.body.dataset.theme=key;
+  const t=THEMES[key];
   const r=document.documentElement.style;
   r.setProperty('--bg',t.bg);r.setProperty('--card',t.card);r.setProperty('--card2',t.card2);
   r.setProperty('--line',t.line);r.setProperty('--txt',t.txt);r.setProperty('--mut',t.mut);
@@ -708,6 +765,7 @@ function go(name){
   if(name!=='pro'){vaultUnlocked=false;vaultDecoy=false;}
   document.body.classList.toggle('pro-mode',name==='pro');
   $('#proHeaderBadge').classList.toggle('hide',name!=='pro');
+  $('#quickThemeBtn').classList.toggle('hide',name!=='settings');
   document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s_'+name));
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===name));
   if(name==='library')loadLibrary();
@@ -1371,7 +1429,6 @@ function openThemesHub(){
   $('#thAppGrid').classList.remove('hide');$('#thPlayerGrid').classList.add('hide');
   $('#mThemes').classList.remove('hide');
 }
-$('#openThemesBtn').onclick=openThemesHub;
 $('#quickThemeBtn').onclick=openThemesHub;
 $('#thTabApp').onclick=()=>{$('#thTabApp').classList.add('on');$('#thTabPlayer').classList.remove('on');$('#thAppGrid').classList.remove('hide');$('#thPlayerGrid').classList.add('hide');};
 $('#thTabPlayer').onclick=()=>{$('#thTabPlayer').classList.add('on');$('#thTabApp').classList.remove('on');$('#thPlayerGrid').classList.remove('hide');$('#thAppGrid').classList.add('hide');};
@@ -1402,6 +1459,59 @@ window.__quickPaste=()=>{
     else toast('Copy a video link first');
   }catch(e){}
 };
+
+
+/* ---------- In-App APK Auto-Updater ---------- */
+let latestAppUpd=null,auTimer=null;
+async function checkAppUpdate(manual){
+  if(manual)toast('Checking for app update...');
+  let d;try{d=await(await fetch('/app-update-check')).json();}catch(e){if(manual)toast('Check failed');return;}
+  if(!d.update_available){
+    if(manual)toast('App is up to date (v'+d.local_version+')');
+    return;
+  }
+  const skipped=localStorage.getItem('dd_skip_tag')||'';
+  const laterUntil=Number(localStorage.getItem('dd_later_until')||'0');
+  if(!manual&&(skipped===d.remote_tag||Date.now()<laterUntil))return;
+  latestAppUpd=d;
+  $('#auInfo').textContent=(d.remote_name||d.remote_tag)+' is ready to install.';
+  $('#auProgWrap').classList.add('hide');
+  $('#auNowBtn').disabled=false;$('#auNowBtn').textContent='Update Now';
+  $('#mAppUpdate').classList.remove('hide');
+}
+$('#appUpdBtn').onclick=()=>checkAppUpdate(true);
+$('#auLaterBtn').onclick=()=>{
+  localStorage.setItem('dd_later_until',String(Date.now()+24*3600*1000));
+  $('#mAppUpdate').classList.add('hide');toast('Will remind you tomorrow');
+};
+$('#auSkipBtn').onclick=()=>{
+  if(latestAppUpd)localStorage.setItem('dd_skip_tag',latestAppUpd.remote_tag||'');
+  $('#mAppUpdate').classList.add('hide');toast('Skipped this version');
+};
+$('#auNowBtn').onclick=async()=>{
+  if(!latestAppUpd||!latestAppUpd.apk_url)return;
+  $('#auNowBtn').disabled=true;$('#auNowBtn').textContent='Downloading...';
+  $('#auProgWrap').classList.remove('hide');
+  await fetch('/app-update-start?url='+encodeURIComponent(latestAppUpd.apk_url));
+  if(auTimer)clearInterval(auTimer);
+  auTimer=setInterval(async()=>{
+    try{
+      const st=await(await fetch('/app-update-status')).json();
+      $('#auPct').textContent=(st.percent||0)+'%';
+      $('#auBar').style.width=(st.percent||0)+'%';
+      if(st.state==='ready'){
+        clearInterval(auTimer);auTimer=null;
+        $('#auNowBtn').disabled=false;$('#auNowBtn').textContent='Install Update';
+        if(window.AndroidApp&&AndroidApp.installUpdateApk)AndroidApp.installUpdateApk();
+      }else if(st.state==='error'){
+        clearInterval(auTimer);auTimer=null;
+        $('#auNowBtn').disabled=false;$('#auNowBtn').textContent='Retry';
+        toast('Download failed: '+(st.error||'error'));
+      }
+    }catch(e){}
+  },500);
+};
+setTimeout(()=>checkAppUpdate(false),2200);
 
 /* ---------- engine update & cache ---------- */
 async function checkEngine(){

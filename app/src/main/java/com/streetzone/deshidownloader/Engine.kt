@@ -1347,4 +1347,94 @@ object Engine {
             false
         }
     }
+
+    // ----------------------------------------------------------------- In-App APK Auto-Updater
+    @Volatile var appUpdState = "idle" // idle, downloading, ready, error
+    @Volatile var appUpdPct = 0
+    @Volatile var appUpdError = ""
+
+    fun checkAppUpdate(): JSONObject {
+        val localBuild = try { app.getString(R.string.build_number).toIntOrNull() ?: 0 } catch (_: Throwable) { 0 }
+        val localVer = try { app.packageManager.getPackageInfo(app.packageName, 0).versionName ?: "6.2" } catch (_: Throwable) { "6.2" }
+        var tag = ""
+        var title = ""
+        var apkUrl = ""
+        var htmlUrl = "https://github.com/streetzone/Deshi_Downloader/releases"
+        var remoteBuild = 0
+        try {
+            val c = URL("https://api.github.com/repos/streetzone/Deshi_Downloader/releases/latest").openConnection() as HttpURLConnection
+            c.connectTimeout = 7000
+            c.readTimeout = 7000
+            c.setRequestProperty("Accept", "application/vnd.github+json")
+            val body = c.inputStream.bufferedReader().use { it.readText() }
+            c.disconnect()
+            val rel = JSONObject(body)
+            tag = rel.optString("tag_name", "")
+            title = rel.optString("name", tag)
+            htmlUrl = rel.optString("html_url", htmlUrl)
+            remoteBuild = Regex("""(\d+)""").findAll(tag).lastOrNull()?.value?.toIntOrNull() ?: 0
+            val assets = rel.optJSONArray("assets") ?: JSONArray()
+            for (i in 0 until assets.length()) {
+                val a = assets.optJSONObject(i) ?: continue
+                if (a.optString("name").endsWith(".apk", ignoreCase = true)) {
+                    apkUrl = a.optString("browser_download_url", "")
+                    break
+                }
+            }
+        } catch (_: Throwable) {
+        }
+        val available = apkUrl.isNotBlank() && remoteBuild > localBuild && localBuild > 0
+        return JSONObject()
+            .put("local_version", localVer)
+            .put("local_build", localBuild)
+            .put("remote_tag", tag)
+            .put("remote_name", title)
+            .put("remote_build", remoteBuild)
+            .put("apk_url", apkUrl)
+            .put("releases_url", htmlUrl)
+            .put("update_available", available)
+    }
+
+    fun startAppUpdateDownload(apkUrl: String) {
+        if (apkUrl.isBlank() || appUpdState == "downloading") return
+        appUpdState = "downloading"
+        appUpdPct = 0
+        appUpdError = ""
+        thread(isDaemon = true) {
+            try {
+                // Auto-backup folders & history before updating
+                File(app.filesDir, "pre_update_backup.json").writeText(exportBackup().toString())
+                val c = URL(apkUrl).openConnection() as HttpURLConnection
+                c.connectTimeout = 15000
+                c.readTimeout = 30000
+                c.instanceFollowRedirects = true
+                val total = c.contentLengthLong
+                val outFile = File(app.cacheDir, "update.apk")
+                c.inputStream.use { inp ->
+                    outFile.outputStream().use { out ->
+                        val buf = ByteArray(32 * 1024)
+                        var done = 0L
+                        while (true) {
+                            val n = inp.read(buf)
+                            if (n <= 0) break
+                            out.write(buf, 0, n)
+                            done += n
+                            if (total > 0) appUpdPct = ((done * 100L) / total).toInt().coerceIn(0, 99)
+                        }
+                    }
+                }
+                c.disconnect()
+                appUpdPct = 100
+                appUpdState = "ready"
+            } catch (e: Throwable) {
+                appUpdState = "error"
+                appUpdError = clean(e)
+            }
+        }
+    }
+
+    fun appUpdateStatus(): JSONObject = JSONObject()
+        .put("state", appUpdState)
+        .put("percent", appUpdPct)
+        .put("error", appUpdError)
 }
