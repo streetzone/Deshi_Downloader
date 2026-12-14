@@ -430,7 +430,7 @@ class LinkExtractorActivity : Activity() {
                         var ext = href.match(vidExt)[1].toUpperCase();
                         pushItem(href, label || 'Direct Media Link', 'VIDEO', ext);
                     } else {
-                        pushItem(href, label || href, 'LINK', 'LINK');
+                        if(a.querySelector('img,video')&&!/(login|signup|register|terms|privacy|contact|about|category|tag\/|ads\/)/i.test(href)&&href!==window.location.href){var im=a.querySelector('img');pushItem(href,label||(im?(im.alt||im.title||''):'')||'Video Page','LINK','VPAGE');}
                     }
                 });
                 var html = document.documentElement ? document.documentElement.innerHTML : '';
