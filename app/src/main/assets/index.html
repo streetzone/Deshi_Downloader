@@ -181,7 +181,7 @@ textarea{min-height:80px;resize:vertical;margin-top:8px}
 .tsub{font-size:10.5px;color:var(--mut);text-align:center;margin-top:2px}
 
 /* Liquid Glass Now Playing Bar */
-.nowbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 64px);width:min(95%,470px);background:rgba(16,20,30,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:9px 11px;display:flex;align-items:center;gap:9px;z-index:19;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.nowbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 78px);width:min(95%,470px);background:rgba(16,20,30,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--acc);border-radius:16px;padding:9px 11px;display:flex;align-items:center;gap:9px;z-index:35;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .nowbar .nt{flex:1;min-width:0;font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;color:#fff}
 .wavebars{display:flex;align-items:flex-end;gap:2px;height:14px;width:16px;flex:none}
 .wavebars i{display:block;width:3px;border-radius:2px;background:var(--acc);animation:wv .8s ease-in-out infinite alternate}
@@ -262,7 +262,7 @@ body[data-theme="light"] .bar i{background:linear-gradient(90deg,#0284c7,#4f46e5
     <div class="logo"><svg class="i" viewBox="0 0 24 24" data-ic="download"></svg></div>
     <div>
       <h1>Deshi Downloader</h1>
-      <div class="sub">Created by Sudip <span class="ver-pill">v6.4</span></div>
+      <div class="sub">Created by Sudip <span class="ver-pill">v6.6</span></div>
     </div>
   </div>
   <div class="hright">
@@ -835,7 +835,7 @@ $('#clipGo').onclick=()=>{
   if(u){$('#url').value=u;syncInput();analyze();}
 };
 $('#clipDismiss').onclick=()=>{lastClipSeen=$('#clipBanner').dataset.url||'';$('#clipBanner').classList.add('hide');};
-window.__onResumeCheck=checkClipboardBanner;
+window.__onResumeCheck=()=>{checkClipboardBanner();if(typeof pollNowPlaying==="function")pollNowPlaying();};
 
 /* ---------- folders ---------- */
 async function fetchFolders(){

@@ -190,7 +190,13 @@ class PlayerService : Service() {
             .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "Stop", actionPi(14, ACTION_STOP)).build())
             .build()
 
-        startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        try {
+            startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        } catch (_: Throwable) {
+            try {
+                getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notif)
+            } catch (_: Throwable) {}
+        }
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -383,11 +389,17 @@ class PlayerService : Service() {
         }
 
         fun refreshNotification(ctx: Context) {
+            val app = ctx.applicationContext
             try {
-                ctx.applicationContext.startForegroundService(
-                    Intent(ctx.applicationContext, PlayerService::class.java).setAction(ACTION_REFRESH)
+                app.startForegroundService(
+                    Intent(app, PlayerService::class.java).setAction(ACTION_REFRESH)
                 )
             } catch (_: Throwable) {
+                try {
+                    app.startService(
+                        Intent(app, PlayerService::class.java).setAction(ACTION_REFRESH)
+                    )
+                } catch (_: Throwable) {}
             }
         }
 

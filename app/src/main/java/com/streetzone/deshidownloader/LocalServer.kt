@@ -225,6 +225,7 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
                     json(JSONObject().put("ok", true))
                 }
                 path == "/app-update-status" -> json(Engine.appUpdateStatus())
+                path == "/news-feed" -> json(fetchNewsFeed(p("cat", "top")))
                 path == "/cache-clear" -> {
                     val freed = Engine.clearThumbCache()
                     json(JSONObject().put("ok", true).put("freed", freed))
@@ -419,4 +420,82 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
         resp.addHeader("Accept-Ranges", c.getHeaderField("Accept-Ranges") ?: "bytes")
         return resp
     }
+
+    companion object {
+        private val newsCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, JSONObject>>()
+
+        fun fetchNewsFeed(cat: String): JSONObject {
+            val key = cat.lowercase().ifBlank { "top" }
+            val now = System.currentTimeMillis()
+            newsCache[key]?.let { (ts, cached) ->
+                if (now - ts < 15 * 60 * 1000L) return cached
+            }
+            val rssUrl = when (key) {
+                "tech" -> "https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=en-IN&gl=IN&ceid=IN:en"
+                "india" -> "https://news.google.com/rss/headlines/section/topic/NATION?hl=en-IN&gl=IN&ceid=IN:en"
+                "sports" -> "https://news.google.com/rss/headlines/section/topic/SPORTS?hl=en-IN&gl=IN&ceid=IN:en"
+                "ent" -> "https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=en-IN&gl=IN&ceid=IN:en"
+                else -> "https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en"
+            }
+            val items = JSONArray()
+            try {
+                val conn = (URL(rssUrl).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 5000
+                    readTimeout = 5000
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0.0.0 Mobile Safari/537.36")
+                }
+                val xml = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                conn.disconnect()
+                val itemRx = Regex("<item>(.*?)</item>", RegexOption.DOT_MATCHES_ALL)
+                val titleRx = Regex("<title>(.*?)</title>", RegexOption.DOT_MATCHES_ALL)
+                val linkRx = Regex("<link>(.*?)</link>", RegexOption.DOT_MATCHES_ALL)
+                val pubRx = Regex("<pubDate>(.*?)</pubDate>", RegexOption.DOT_MATCHES_ALL)
+                val srcRx = Regex("<source[^>]*>(.*?)</source>", RegexOption.DOT_MATCHES_ALL)
+                for (m in itemRx.findAll(xml).take(16)) {
+                    val block = m.groupValues[1]
+                    var title = cleanXml(titleRx.find(block)?.groupValues?.get(1) ?: "")
+                    val link = cleanXml(linkRx.find(block)?.groupValues?.get(1) ?: "")
+                    val pub = cleanXml(pubRx.find(block)?.groupValues?.get(1) ?: "").take(16)
+                    var src = cleanXml(srcRx.find(block)?.groupValues?.get(1) ?: "")
+                    if (src.isBlank() && title.contains(" - ")) {
+                        src = title.substringAfterLast(" - ").trim()
+                        title = title.substringBeforeLast(" - ").trim()
+                    }
+                    if (title.isNotBlank() && link.startsWith("http")) {
+                        items.put(
+                            JSONObject()
+                                .put("title", title)
+                                .put("url", link)
+                                .put("source", src.ifBlank { "Google News" })
+                                .put("time", pub.ifBlank { "Today" })
+                        )
+                    }
+                }
+            } catch (_: Throwable) {
+            }
+            if (items.length() == 0) {
+                val fallback = listOf(
+                    Triple("Explore YouTube Trending Videos", "https://m.youtube.com/feed/trending", "YouTube"),
+                    Triple("Latest Technology & AI Updates", "https://news.google.com/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRGRqTVhZU0FtVnVHZ0pKVGlnQVAB", "Tech"),
+                    Triple("India Top Headlines", "https://news.google.com/?hl=en-IN&gl=IN&ceid=IN:en", "India"),
+                    Triple("Live Sports & Cricket Scores", "https://www.cricbuzz.com", "Sports")
+                )
+                for ((t, u, s) in fallback) {
+                    items.put(JSONObject().put("title", t).put("url", u).put("source", s).put("time", "Discover"))
+                }
+            }
+            val out = JSONObject().put("items", items).put("cat", key)
+            newsCache[key] = now to out
+            return out
+        }
+
+        private fun cleanXml(raw: String): String {
+            return raw.replace("<![CDATA[", "").replace("]]>", "")
+                .replace("&amp;", "&").replace("&quot;", """)
+                .replace("&#39;", "'").replace("&apos;", "'")
+                .replace("&lt;", "<").replace("&gt;", ">")
+                .trim()
+        }
+    }
+
 }

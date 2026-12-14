@@ -155,7 +155,6 @@ class PlayerActivity : Activity() {
         }
         root.addView(playerView)
 
-        // Dedicated Music Player UI (shown automatically for MP3 / Audio files)
         musicOverlay = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -188,7 +187,7 @@ class PlayerActivity : Activity() {
         musicOverlay.addView(artCard)
 
         val audioBadge = TextView(this).apply {
-            text = "MUSIC PLAYER · AUDIO"
+            text = "MUSIC PLAYER · BACKGROUND READY"
             setTextColor(skinAccent)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
             setPadding(dp(12), dp(4), dp(12), dp(4))
@@ -681,12 +680,15 @@ class PlayerActivity : Activity() {
         syncMenuLabels()
         val isAudio = PlayerService.currentIsAudio || PlayerService.isAudioMedia(this, uriStr, titleStr)
         if (isAudio) {
+            PlayerService.currentIsAudio = true
+            PlayerService.bgAudioEnabled = true
             musicOverlay.visibility = View.VISIBLE
             playerView.useController = false
             topBar.visibility = View.VISIBLE
             musicTitleTv.text = titleStr.ifBlank { "Deshi Music" }
             handler.removeCallbacks(musicTick)
             handler.post(musicTick)
+            PlayerService.refreshNotification(this)
         } else {
             musicOverlay.visibility = View.GONE
             playerView.useController = !locked
@@ -853,7 +855,7 @@ class PlayerActivity : Activity() {
     }
 
     private fun closeAndStopIfNeeded() {
-        if (!PlayerService.bgAudioEnabled) {
+        if (!PlayerService.bgAudioEnabled && !PlayerService.currentIsAudio) {
             PlayerService.stopPlayback(this)
         } else {
             PlayerService.refreshNotification(this)
@@ -877,7 +879,7 @@ class PlayerActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
-        if (!PlayerService.bgAudioEnabled && !isInPictureInPictureMode && !isFinishing) {
+        if (!PlayerService.bgAudioEnabled && !PlayerService.currentIsAudio && !isInPictureInPictureMode && !isFinishing) {
             player?.pause()
             PlayerService.refreshNotification(this)
         }
@@ -886,7 +888,7 @@ class PlayerActivity : Activity() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         playerView.player = null
-        if (isFinishing && !PlayerService.bgAudioEnabled) {
+        if (isFinishing && !PlayerService.bgAudioEnabled && !PlayerService.currentIsAudio) {
             PlayerService.stopPlayback(this)
         }
         super.onDestroy()

@@ -36,6 +36,7 @@ class MainActivity : Activity() {
     private var customView: View? = null
     private var customCb: WebChromeClient.CustomViewCallback? = null
     @Volatile private var pendingUrl: String? = null
+    @Volatile private var pendingBulk: String? = null
     private var pageLoaded = false
 
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
@@ -70,6 +71,11 @@ class MainActivity : Activity() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 pageLoaded = true
+                val pb = pendingBulk
+                if (!pb.isNullOrBlank()) {
+                    pendingBulk = null
+                    web.evaluateJavascript("window.__incomingBulk && window.__incomingBulk(${JSONObject.quote(pb)})", null)
+                }
             }
         }
         web.webChromeClient = object : WebChromeClient() {
@@ -93,7 +99,7 @@ class MainActivity : Activity() {
         }
 
         handleIntent(intent)
-        web.loadUrl("http://127.0.0.1:${Engine.PORT}/?v=64")
+        web.loadUrl("http://127.0.0.1:${Engine.PORT}/?v=66")
 
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -134,6 +140,24 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        val bulk = intent.getStringExtra("extra_bulk_urls")
+        if (!bulk.isNullOrBlank()) {
+            if (pageLoaded) {
+                web.evaluateJavascript("window.__incomingBulk && window.__incomingBulk(${JSONObject.quote(bulk)})", null)
+            } else {
+                pendingBulk = bulk
+            }
+            return
+        }
+        val directUrl = intent.getStringExtra("extra_url")
+        if (!directUrl.isNullOrBlank()) {
+            if (pageLoaded) {
+                web.evaluateJavascript("window.__incoming && window.__incoming(${JSONObject.quote(directUrl)})", null)
+            } else {
+                pendingUrl = directUrl
+            }
+            return
+        }
         handleIntent(intent)
         val u = pendingUrl
         if (u != null && pageLoaded) {
