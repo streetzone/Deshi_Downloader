@@ -361,7 +361,7 @@ class LinkExtractorActivity : Activity() {
                     val badge = detectMediaBadge(reqUrl)
                     if (badge != null) {
                         val fileName = Uri.parse(reqUrl).lastPathSegment ?: "Stream"
-                        runOnUiThread { addItem(ExtractedItem(reqUrl, fileName, "VIDEO", badge)) }
+                        val prev=listOf("preview","thumb","trailer","sample","teaser","sprite","poster","promo","_t.mp4","_p.mp4","144p","180p","/ads/").any{reqUrl.lowercase().contains(it)};runOnUiThread{addItem(ExtractedItem(reqUrl,fileName,if(prev)"LINK" else "VIDEO",if(prev)"PREV" else badge))}
                     }
                 }
                 return super.shouldInterceptRequest(view, request)
@@ -411,9 +411,9 @@ class LinkExtractorActivity : Activity() {
                     seen[url + '|' + cat] = true;
                     out.push({u: url, t: (title || '').trim().slice(0, 120), c: cat, b: badge});
                 }
-                document.querySelectorAll('video, video source, source').forEach(function(el) {
+                var pRx=/(preview|thumb|trailer|sample|teaser|sprite|poster|promo|_t\.mp4|_p\.mp4|144p|180p|\/ads\/)/i;document.querySelectorAll('video, video source, source').forEach(function(el){var v=el.tagName==='VIDEO'?el:el.closest('video');
                     var src = el.currentSrc || el.src || el.getAttribute('data-src') || el.getAttribute('data-url');
-                    if (src && !src.startsWith('blob:')) {
+                    if(src&&!src.startsWith('blob:')&&!(v&&v.muted&&v.loop&&!v.controls)&&!pRx.test(src)){
                         var b = src.toLowerCase().includes('.m3u8') ? 'M3U8' : (src.toLowerCase().includes('.mpd') ? 'MPD' : 'VIDEO');
                         pushItem(src, el.getAttribute('title') || document.title || 'Video Tag', 'VIDEO', b);
                     }
@@ -426,7 +426,7 @@ class LinkExtractorActivity : Activity() {
                 document.querySelectorAll('a[href]').forEach(function(a) {
                     var href = a.href;
                     var label = (a.innerText || a.getAttribute('title') || a.getAttribute('aria-label') || '').trim();
-                    if (vidExt.test(href)) {
+                    if(vidExt.test(href)&&!pRx.test(href)){
                         var ext = href.match(vidExt)[1].toUpperCase();
                         pushItem(href, label || 'Direct Media Link', 'VIDEO', ext);
                     } else {
@@ -440,7 +440,7 @@ class LinkExtractorActivity : Activity() {
                     count++;
                     var found = m[0].replace(/\\\//g, '/');
                     var b = found.toLowerCase().includes('.m3u8') ? 'M3U8' : (found.toLowerCase().includes('.mpd') ? 'MPD' : 'MP4');
-                    pushItem(found, 'Script Media URL', 'VIDEO', b);
+                    if(!pRx.test(found))pushItem(found,'Main Stream','VIDEO',b);
                 }
                 return JSON.stringify(out);
             })();
