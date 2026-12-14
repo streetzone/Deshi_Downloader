@@ -390,6 +390,7 @@ body[data-theme="light"] .bar i{background:linear-gradient(90deg,#0284c7,#4f46e5
     <div class="ptile" id="tileSchedule"><span data-ic="clock"></span><span>Schedule</span></div>
     <div class="ptile" id="tileCookies"><span data-ic="key"></span><span>Auto-Cookies</span></div>
     <div class="ptile" id="tileBackup"><span data-ic="cloud"></span><span>Backup</span></div>
+    <div class="ptile" id="tileExtractor"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>Link Extractor</span></div>
   </div>
 </div>
 
@@ -690,7 +691,11 @@ const THEMES={
   crimson:{name:'Velvet Crimson',sub:'Ruby · Rose',bg:'#12080c',card:'#1b0d13',card2:'#26121b',line:'#3b1a27',txt:'#fff1f2',mut:'#fda4af',acc:'#fb7185',acc2:'#e11d48',nav:'rgba(18,8,12,.94)'},
   amoled:{name:'Pure AMOLED',sub:'Pitch Black',bg:'#000000',card:'#0a0b0e',card2:'#12141a',line:'#1f222b',txt:'#f8fafc',mut:'#71717a',acc:'#38bdf8',acc2:'#3b82f6',nav:'rgba(5,5,7,.96)'},
   emerald:{name:'Terminal Matrix',sub:'Mono · Grid Scan',bg:'#05120d',card:'#0a1d15',card2:'#102a1f',line:'#1a3d2e',txt:'#ecfdf5',mut:'#6ee7b7',acc:'#10b981',acc2:'#059669',nav:'rgba(5,18,13,.94)'},
-  light:{name:'Clean Daylight',sub:'Crisp · Light',bg:'#f3f5fa',card:'#ffffff',card2:'#eef1f7',line:'#dce2ec',txt:'#0f172a',mut:'#64748b',acc:'#0284c7',acc2:'#4f46e5',nav:'rgba(255,255,255,.94)'}
+  light:{name:'Clean Daylight',sub:'Crisp · Light',bg:'#f3f5fa',card:'#ffffff',card2:'#eef1f7',line:'#dce2ec',txt:'#0f172a',mut:'#64748b',acc:'#0284c7',acc2:'#4f46e5',nav:'rgba(255,255,255,.94)'},
+  winterfrost:{name:'Winter Frost Glass',sub:'Dec · Glacier Ice',bg:'#060b16',card:'#0d172a',card2:'#13223b',line:'#1e3a5f',txt:'#e0f2fe',mut:'#7dd3fc',acc:'#38bdf8',acc2:'#0284c7',nav:'rgba(6,11,22,.92)'},
+  arcticaurora:{name:'Arctic Aurora',sub:'Dec · Northern Lights',bg:'#050811',card:'#0d1324',card2:'#151d36',line:'#26335c',txt:'#f0fdfa',mut:'#5eead4',acc:'#2dd4bf',acc2:'#a855f7',nav:'rgba(5,8,17,.94)'},
+  nordicpine:{name:'Nordic Pine & Gold',sub:'Dec · Winter Festive',bg:'#061a14',card:'#0b261e',card2:'#11352a',line:'#1d4d3e',txt:'#ecfdf5',mut:'#6ee7b7',acc:'#fbbf24',acc2:'#10b981',nav:'rgba(6,26,20,.94)'},
+  midnightember:{name:'Midnight Ember',sub:'Dec · Warm Luxury',bg:'#0c0a09',card:'#171311',card2:'#221c18',line:'#3a2e26',txt:'#fef3c7',mut:'#d6d3d1',acc:'#f59e0b',acc2:'#ef4444',nav:'rgba(12,10,9,.95)'}
 };
 const PLAYER_SKINS={
   classic:{name:'MX Classic',sub:'Sharp Cyan',bg:'#0b0c10',card:'#181b26',acc:'#22d3ee'},
@@ -1549,4 +1554,27 @@ try{
     checkClipboardBanner();
   }
 }catch(e){}
-</script></body></html>
+</script>
+<script>
+(function(){
+  function bindExt(){
+    var te=document.getElementById('tileExtractor');
+    if(te && !te.__bound){
+      te.__bound=true;
+      te.addEventListener('click',function(){
+        if(window.Android && Android.openLinkExtractor) Android.openLinkExtractor('');
+      });
+    }
+  }
+  bindExt();
+  document.addEventListener('DOMContentLoaded',bindExt);
+  window.__incomingBulk=function(urls){
+    if(!urls) return;
+    var bu=document.getElementById('bulkUrls');
+    if(bu) bu.value=urls;
+    var mb=document.getElementById('mBulk');
+    if(mb) mb.classList.remove('hide');
+  };
+})();
+</script>
+</body></html>

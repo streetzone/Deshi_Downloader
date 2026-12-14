@@ -118,6 +118,17 @@ class MainActivity : Activity() {
                 web.evaluateJavascript("window.__incoming && window.__incoming(${JSONObject.quote(u)})", null)
             }
         }
+        if (requestCode == 1099 && resultCode == RESULT_OK) {
+            val bulk = data?.getStringExtra("extra_bulk_urls")
+            if (!bulk.isNullOrBlank() && pageLoaded) {
+                web.evaluateJavascript("window.__incomingBulk && window.__incomingBulk(${JSONObject.quote(bulk)})", null)
+            } else {
+                val u = data?.getStringExtra("extra_url") ?: return
+                if (u.isNotBlank() && pageLoaded) {
+                    web.evaluateJavascript("window.__incoming && window.__incoming(${JSONObject.quote(u)})", null)
+                }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -198,6 +209,16 @@ class MainActivity : Activity() {
                     .putExtra(BrowserActivity.EXTRA_START_URL, startUrl)
                 @Suppress("DEPRECATION")
                 startActivityForResult(i, REQ_BROWSER)
+            }
+        }
+
+        @JavascriptInterface
+        fun openLinkExtractor(startUrl: String) {
+            runOnUiThread {
+                val i = Intent(this@MainActivity, LinkExtractorActivity::class.java)
+                if (startUrl.isNotBlank()) i.putExtra("url", startUrl)
+                @Suppress("DEPRECATION")
+                startActivityForResult(i, 1099)
             }
         }
 

@@ -46,8 +46,8 @@ class LinkExtractorActivity : Activity() {
     data class ExtractedItem(
         val url: String,
         val title: String,
-        val category: String, // "VIDEO", "EMBED", "LINK"
-        val badge: String     // "M3U8", "MP4", "MPD", "VIDEO", "EMBED", "LINK"
+        val category: String,
+        val badge: String
     )
 
     private lateinit var urlInput: EditText
@@ -63,7 +63,7 @@ class LinkExtractorActivity : Activity() {
     private lateinit var uaToggleBtn: Button
 
     private val itemsMap = LinkedHashMap<String, ExtractedItem>()
-    private var currentTab = "VIDEO" // "VIDEO", "EMBED", "LINK"
+    private var currentTab = "VIDEO"
     private var searchQuery = ""
     private var isDesktopMode = false
     private var isPreviewVisible = false
@@ -73,16 +73,12 @@ class LinkExtractorActivity : Activity() {
     private val desktopUa =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 
-    private val videoExtensions = listOf(
-        ".mp4", ".m3u8", ".mpd", ".webm", ".mkv", ".mov", ".avi", ".flv", ".ts", ".m4v", ".3gp", ".m4a", ".mp3"
-    )
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestWindowFeature(Window.FEATURE_NO_TITLE)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            window.statusBarColor = Color.parseColor("#0B0E14")
-            window.navigationBarColor = Color.parseColor("#0B0E14")
+            window.statusBarColor = Color.parseColor("#060B16")
+            window.navigationBarColor = Color.parseColor("#060B16")
         }
 
         buildUi()
@@ -92,9 +88,7 @@ class LinkExtractorActivity : Activity() {
 
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
-        if (intent != null) {
-            handleIncomingIntent(intent)
-        }
+        if (intent != null) handleIncomingIntent(intent)
     }
 
     private fun handleIncomingIntent(intent: Intent) {
@@ -113,32 +107,24 @@ class LinkExtractorActivity : Activity() {
         return if (matcher.find()) matcher.group() else null
     }
 
-    private fun dp(value: Int): Int {
-        return TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            value.toFloat(),
-            resources.displayMetrics
-        ).toInt()
-    }
+    private fun dp(value: Int): Int =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
 
     private fun roundedBg(colorHex: String, radiusDp: Int = 10, strokeHex: String? = null): GradientDrawable {
         return GradientDrawable().apply {
             setColor(Color.parseColor(colorHex))
             cornerRadius = dp(radiusDp).toFloat()
-            if (strokeHex != null) {
-                setStroke(dp(1), Color.parseColor(strokeHex))
-            }
+            if (strokeHex != null) setStroke(dp(1), Color.parseColor(strokeHex))
         }
     }
 
     private fun buildUi() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0B0E14"))
+            setBackgroundColor(Color.parseColor("#060B16"))
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }
 
-        // Top Bar
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -147,17 +133,16 @@ class LinkExtractorActivity : Activity() {
 
         val backBtn = Button(this).apply {
             text = "←"
-            setTextColor(Color.parseColor("#E2E8F0"))
+            setTextColor(Color.parseColor("#E0F2FE"))
             textSize = 16f
-            background = roundedBg("#18202C", 8, "#2A3548")
-            setPadding(dp(10), dp(4), dp(10), dp(4))
+            background = roundedBg("#0D172A", 8, "#1E3A5F")
             setOnClickListener { finish() }
         }
         topBar.addView(backBtn, LinearLayout.LayoutParams(dp(42), dp(36)))
 
         val titleView = TextView(this).apply {
             text = "Link & Video Extractor"
-            setTextColor(Color.parseColor("#00E5FF"))
+            setTextColor(Color.parseColor("#38BDF8"))
             textSize = 17f
             setTypeface(null, Typeface.BOLD)
             setPadding(dp(10), 0, 0, 0)
@@ -166,9 +151,9 @@ class LinkExtractorActivity : Activity() {
 
         uaToggleBtn = Button(this).apply {
             text = "MOB"
-            setTextColor(Color.parseColor("#E2E8F0"))
+            setTextColor(Color.parseColor("#E0F2FE"))
             textSize = 11f
-            background = roundedBg("#18202C", 8, "#2A3548")
+            background = roundedBg("#0D172A", 8, "#1E3A5F")
             setOnClickListener {
                 isDesktopMode = !isDesktopMode
                 text = if (isDesktopMode) "PC" else "MOB"
@@ -177,26 +162,22 @@ class LinkExtractorActivity : Activity() {
                 if (current.isNotEmpty()) startScan(current)
             }
         }
-        topBar.addView(uaToggleBtn, LinearLayout.LayoutParams(dp(54), dp(34)).apply {
-            rightMargin = dp(6)
-        })
+        topBar.addView(uaToggleBtn, LinearLayout.LayoutParams(dp(52), dp(34)).apply { rightMargin = dp(6) })
 
         togglePreviewBtn = Button(this).apply {
             text = "Page"
-            setTextColor(Color.parseColor("#E2E8F0"))
+            setTextColor(Color.parseColor("#E0F2FE"))
             textSize = 11f
-            background = roundedBg("#18202C", 8, "#2A3548")
+            background = roundedBg("#0D172A", 8, "#1E3A5F")
             setOnClickListener {
                 isPreviewVisible = !isPreviewVisible
                 webView.visibility = if (isPreviewVisible) View.VISIBLE else View.GONE
                 text = if (isPreviewVisible) "Hide" else "Page"
             }
         }
-        topBar.addView(togglePreviewBtn, LinearLayout.LayoutParams(dp(56), dp(34)))
-
+        topBar.addView(togglePreviewBtn, LinearLayout.LayoutParams(dp(54), dp(34)))
         root.addView(topBar)
 
-        // URL Input Row
         val urlRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -209,18 +190,16 @@ class LinkExtractorActivity : Activity() {
             setTextColor(Color.parseColor("#F8FAFC"))
             textSize = 13f
             isSingleLine = true
-            background = roundedBg("#141923", 10, "#2A3548")
+            background = roundedBg("#0D172A", 10, "#1E3A5F")
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
-        urlRow.addView(urlInput, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
-            rightMargin = dp(6)
-        })
+        urlRow.addView(urlInput, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(6) })
 
         val pasteBtn = Button(this).apply {
             text = "Paste"
-            setTextColor(Color.parseColor("#E2E8F0"))
+            setTextColor(Color.parseColor("#E0F2FE"))
             textSize = 12f
-            background = roundedBg("#1E293B", 8, "#334155")
+            background = roundedBg("#13223B", 8, "#1E3A5F")
             setOnClickListener {
                 val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val clip = cm.primaryClip
@@ -234,25 +213,22 @@ class LinkExtractorActivity : Activity() {
                 }
             }
         }
-        urlRow.addView(pasteBtn, LinearLayout.LayoutParams(dp(64), dp(42)).apply {
-            rightMargin = dp(6)
-        })
+        urlRow.addView(pasteBtn, LinearLayout.LayoutParams(dp(62), dp(42)).apply { rightMargin = dp(6) })
 
         val scanBtn = Button(this).apply {
             text = "Scan"
-            setTextColor(Color.parseColor("#0B0E14"))
+            setTextColor(Color.parseColor("#060B16"))
             textSize = 12f
             setTypeface(null, Typeface.BOLD)
-            background = roundedBg("#00E5FF", 8)
+            background = roundedBg("#38BDF8", 8)
             setOnClickListener {
                 val u = urlInput.text.toString().trim()
                 if (u.isNotEmpty()) startScan(u)
             }
         }
-        urlRow.addView(scanBtn, LinearLayout.LayoutParams(dp(64), dp(42)))
+        urlRow.addView(scanBtn, LinearLayout.LayoutParams(dp(62), dp(42)))
         root.addView(urlRow)
 
-        // Progress Bar + Status
         progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             visibility = View.GONE
@@ -261,13 +237,12 @@ class LinkExtractorActivity : Activity() {
 
         statusText = TextView(this).apply {
             text = "Ready. Paste any URL or share a page from Chrome."
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(Color.parseColor("#7DD3FC"))
             textSize = 12f
             setPadding(dp(2), dp(6), dp(2), dp(8))
         }
         root.addView(statusText)
 
-        // Collapsible WebView Preview (for scrolling / clicking Play if site lazy-loads)
         webView = WebView(this).apply {
             visibility = View.GONE
             setBackgroundColor(Color.BLACK)
@@ -276,34 +251,19 @@ class LinkExtractorActivity : Activity() {
             bottomMargin = dp(8)
         })
 
-        // Tabs Row
         val tabsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, 0, 0, dp(8))
         }
-
-        tabVideosBtn = Button(this).apply {
-            text = "Videos (0)"
-            textSize = 12f
-            setOnClickListener { switchTab("VIDEO") }
-        }
-        tabEmbedsBtn = Button(this).apply {
-            text = "Embeds (0)"
-            textSize = 12f
-            setOnClickListener { switchTab("EMBED") }
-        }
-        tabAllBtn = Button(this).apply {
-            text = "All Links (0)"
-            textSize = 12f
-            setOnClickListener { switchTab("LINK") }
-        }
+        tabVideosBtn = Button(this).apply { textSize = 12f; setOnClickListener { switchTab("VIDEO") } }
+        tabEmbedsBtn = Button(this).apply { textSize = 12f; setOnClickListener { switchTab("EMBED") } }
+        tabAllBtn = Button(this).apply { textSize = 12f; setOnClickListener { switchTab("LINK") } }
 
         tabsRow.addView(tabVideosBtn, LinearLayout.LayoutParams(0, dp(36), 1f).apply { rightMargin = dp(4) })
         tabsRow.addView(tabEmbedsBtn, LinearLayout.LayoutParams(0, dp(36), 1f).apply { rightMargin = dp(4) })
         tabsRow.addView(tabAllBtn, LinearLayout.LayoutParams(0, dp(36), 1f))
         root.addView(tabsRow)
 
-        // Filter & Bulk Action Row
         val actionRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -311,12 +271,12 @@ class LinkExtractorActivity : Activity() {
         }
 
         filterInput = EditText(this).apply {
-            hint = "Filter results..."
+            hint = "Filter..."
             setHintTextColor(Color.parseColor("#64748B"))
             setTextColor(Color.parseColor("#F8FAFC"))
             textSize = 12f
             isSingleLine = true
-            background = roundedBg("#141923", 8, "#2A3548")
+            background = roundedBg("#0D172A", 8, "#1E3A5F")
             setPadding(dp(10), dp(6), dp(10), dp(6))
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -327,45 +287,41 @@ class LinkExtractorActivity : Activity() {
                 override fun afterTextChanged(s: Editable?) {}
             })
         }
-        actionRow.addView(filterInput, LinearLayout.LayoutParams(0, dp(36), 1f).apply { rightMargin = dp(6) })
+        actionRow.addView(filterInput, LinearLayout.LayoutParams(0, dp(36), 1f).apply { rightMargin = dp(4) })
 
-        val rescanBtn = Button(this).apply {
-            text = "Re-Scan"
-            setTextColor(Color.parseColor("#E2E8F0"))
+        val bulkBtn = Button(this).apply {
+            text = "Bulk Queue"
+            setTextColor(Color.parseColor("#060B16"))
             textSize = 11f
-            background = roundedBg("#1E293B", 8, "#334155")
-            setOnClickListener { runDomExtractor() }
+            setTypeface(null, Typeface.BOLD)
+            background = roundedBg("#2DD4BF", 8)
+            setOnClickListener { sendFilteredToBulkQueue() }
         }
-        actionRow.addView(rescanBtn, LinearLayout.LayoutParams(dp(72), dp(36)).apply { rightMargin = dp(4) })
+        actionRow.addView(bulkBtn, LinearLayout.LayoutParams(dp(84), dp(36)).apply { rightMargin = dp(4) })
 
         val copyAllBtn = Button(this).apply {
             text = "Copy All"
-            setTextColor(Color.parseColor("#10B981"))
+            setTextColor(Color.parseColor("#38BDF8"))
             textSize = 11f
             setTypeface(null, Typeface.BOLD)
-            background = roundedBg("#122620", 8, "#10B981")
+            background = roundedBg("#0D172A", 8, "#38BDF8")
             setOnClickListener { copyAllFiltered() }
         }
-        actionRow.addView(copyAllBtn, LinearLayout.LayoutParams(dp(72), dp(36)).apply { rightMargin = dp(4) })
+        actionRow.addView(copyAllBtn, LinearLayout.LayoutParams(dp(70), dp(36)).apply { rightMargin = dp(4) })
 
         val exportBtn = Button(this).apply {
             text = ".TXT"
-            setTextColor(Color.parseColor("#F59E0B"))
+            setTextColor(Color.parseColor("#FBBF24"))
             textSize = 11f
             setTypeface(null, Typeface.BOLD)
-            background = roundedBg("#261E10", 8, "#F59E0B")
+            background = roundedBg("#1F1A0E", 8, "#FBBF24")
             setOnClickListener { exportFilteredTxt() }
         }
-        actionRow.addView(exportBtn, LinearLayout.LayoutParams(dp(54), dp(36)))
+        actionRow.addView(exportBtn, LinearLayout.LayoutParams(dp(50), dp(36)))
         root.addView(actionRow)
 
-        // Results ScrollView
-        val scroll = ScrollView(this).apply {
-            isFillViewport = true
-        }
-        resultsContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
+        val scroll = ScrollView(this).apply { isFillViewport = true }
+        resultsContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(resultsContainer)
         root.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
 
@@ -387,9 +343,7 @@ class LinkExtractorActivity : Activity() {
         webView.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                 progressBar.progress = newProgress
-                if (newProgress >= 100) {
-                    progressBar.visibility = View.GONE
-                }
+                if (newProgress >= 100) progressBar.visibility = View.GONE
             }
         }
 
@@ -401,18 +355,13 @@ class LinkExtractorActivity : Activity() {
                 runDomExtractor()
             }
 
-            override fun shouldInterceptRequest(
-                view: WebView?,
-                request: WebResourceRequest?
-            ): WebResourceResponse? {
+            override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
                 val reqUrl = request?.url?.toString()
                 if (!reqUrl.isNullOrBlank()) {
                     val badge = detectMediaBadge(reqUrl)
                     if (badge != null) {
                         val fileName = Uri.parse(reqUrl).lastPathSegment ?: "Stream"
-                        runOnUiThread {
-                            addItem(ExtractedItem(reqUrl, fileName, "VIDEO", badge))
-                        }
+                        runOnUiThread { addItem(ExtractedItem(reqUrl, fileName, "VIDEO", badge)) }
                     }
                 }
                 return super.shouldInterceptRequest(view, request)
@@ -421,11 +370,7 @@ class LinkExtractorActivity : Activity() {
     }
 
     private fun startScan(rawUrl: String) {
-        val url = if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) {
-            rawUrl
-        } else {
-            "https://$rawUrl"
-        }
+        val url = if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) rawUrl else "https://$rawUrl"
         urlInput.setText(url)
         itemsMap.clear()
         renderResults()
@@ -466,8 +411,6 @@ class LinkExtractorActivity : Activity() {
                     seen[url + '|' + cat] = true;
                     out.push({u: url, t: (title || '').trim().slice(0, 120), c: cat, b: badge});
                 }
-
-                // 1. Video & Source tags
                 document.querySelectorAll('video, video source, source').forEach(function(el) {
                     var src = el.currentSrc || el.src || el.getAttribute('data-src') || el.getAttribute('data-url');
                     if (src && !src.startsWith('blob:')) {
@@ -475,16 +418,10 @@ class LinkExtractorActivity : Activity() {
                         pushItem(src, el.getAttribute('title') || document.title || 'Video Tag', 'VIDEO', b);
                     }
                 });
-
-                // 2. Iframe Embeds
                 document.querySelectorAll('iframe').forEach(function(el) {
                     var src = el.src || el.getAttribute('data-src');
-                    if (src && !src.startsWith('about:')) {
-                        pushItem(src, el.getAttribute('title') || 'Embedded Player', 'EMBED', 'EMBED');
-                    }
+                    if (src && !src.startsWith('about:')) pushItem(src, el.getAttribute('title') || 'Embedded Player', 'EMBED', 'EMBED');
                 });
-
-                // 3. Anchor links
                 var vidExt = /\.(mp4|m3u8|mpd|webm|mkv|mov|avi|flv|m4v|3gp|mp3|m4a)(\?|#|$)/i;
                 document.querySelectorAll('a[href]').forEach(function(a) {
                     var href = a.href;
@@ -496,19 +433,15 @@ class LinkExtractorActivity : Activity() {
                         pushItem(href, label || href, 'LINK', 'LINK');
                     }
                 });
-
-                // 4. Inline scripts scan for .m3u8 / .mp4 URLs
                 var html = document.documentElement ? document.documentElement.innerHTML : '';
                 var rx = /https?:\/\/[^\s"'<>\\]+\.(?:m3u8|mp4|mpd)(?:\?[^\s"'<>\\]*)?/gi;
-                var m;
-                var count = 0;
+                var m, count = 0;
                 while ((m = rx.exec(html)) !== null && count < 60) {
                     count++;
                     var found = m[0].replace(/\\\//g, '/');
                     var b = found.toLowerCase().includes('.m3u8') ? 'M3U8' : (found.toLowerCase().includes('.mpd') ? 'MPD' : 'MP4');
                     pushItem(found, 'Script Media URL', 'VIDEO', b);
                 }
-
                 return JSON.stringify(out);
             })();
         """.trimIndent()
@@ -516,7 +449,6 @@ class LinkExtractorActivity : Activity() {
         webView.evaluateJavascript(js) { rawResult ->
             try {
                 if (rawResult.isNullOrBlank() || rawResult == "null") return@evaluateJavascript
-                // evaluateJavascript returns a JSON-encoded string
                 val unescaped = org.json.JSONTokener(rawResult).nextValue() as? String ?: return@evaluateJavascript
                 val arr = JSONArray(unescaped)
                 for (i in 0 until arr.length()) {
@@ -525,9 +457,7 @@ class LinkExtractorActivity : Activity() {
                     val t = obj.optString("t")
                     val c = obj.optString("c", "LINK")
                     val b = obj.optString("b", "LINK")
-                    if (u.isNotBlank()) {
-                        addItem(ExtractedItem(u, t.ifBlank { u }, c, b), refreshNow = false)
-                    }
+                    if (u.isNotBlank()) addItem(ExtractedItem(u, t.ifBlank { u }, c, b), refreshNow = false)
                 }
                 renderResults()
                 val vCount = itemsMap.values.count { it.category == "VIDEO" }
@@ -569,8 +499,8 @@ class LinkExtractorActivity : Activity() {
 
         listOf(tabVideosBtn to "VIDEO", tabEmbedsBtn to "EMBED", tabAllBtn to "LINK").forEach { (btn, key) ->
             val active = currentTab == key
-            btn.background = if (active) roundedBg("#00E5FF", 8) else roundedBg("#18202C", 8, "#2A3548")
-            btn.setTextColor(if (active) Color.parseColor("#0B0E14") else Color.parseColor("#CBD5E1"))
+            btn.background = if (active) roundedBg("#38BDF8", 8) else roundedBg("#0D172A", 8, "#1E3A5F")
+            btn.setTextColor(if (active) Color.parseColor("#060B16") else Color.parseColor("#CBD5E1"))
             btn.setTypeface(null, if (active) Typeface.BOLD else Typeface.NORMAL)
         }
     }
@@ -592,7 +522,7 @@ class LinkExtractorActivity : Activity() {
 
         if (list.isEmpty()) {
             val empty = TextView(this).apply {
-                text = "No items in this tab yet.\nIf videos load on play, tap 'Page' above and press Play, then 'Re-Scan'."
+                text = "No items in this tab yet.\nIf videos load on play, tap 'Page' above and press Play."
                 setTextColor(Color.parseColor("#64748B"))
                 textSize = 13f
                 gravity = Gravity.CENTER
@@ -605,11 +535,10 @@ class LinkExtractorActivity : Activity() {
         for (item in list) {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = roundedBg("#141923", 10, "#232D3F")
+                background = roundedBg("#0D172A", 10, "#1E3A5F")
                 setPadding(dp(12), dp(10), dp(12), dp(10))
             }
 
-            // Header row: Badge + Title
             val headRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -619,7 +548,7 @@ class LinkExtractorActivity : Activity() {
                 "M3U8", "MPD" -> "#A855F7"
                 "MP4", "WEBM", "MKV", "VIDEO" -> "#10B981"
                 "EMBED" -> "#F59E0B"
-                else -> "#3B82F6"
+                else -> "#38BDF8"
             }
 
             val badgeView = TextView(this).apply {
@@ -637,7 +566,7 @@ class LinkExtractorActivity : Activity() {
 
             val titleView = TextView(this).apply {
                 text = item.title
-                setTextColor(Color.parseColor("#F1F5F9"))
+                setTextColor(Color.parseColor("#E0F2FE"))
                 textSize = 13f
                 setTypeface(null, Typeface.BOLD)
                 maxLines = 1
@@ -646,7 +575,6 @@ class LinkExtractorActivity : Activity() {
             headRow.addView(titleView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             card.addView(headRow)
 
-            // URL text
             val urlView = TextView(this).apply {
                 text = item.url
                 setTextColor(Color.parseColor("#94A3B8"))
@@ -657,7 +585,6 @@ class LinkExtractorActivity : Activity() {
             }
             card.addView(urlView)
 
-            // Action Buttons Row
             val btnRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.END
@@ -665,25 +592,24 @@ class LinkExtractorActivity : Activity() {
 
             val copyBtn = Button(this).apply {
                 text = "Copy"
-                setTextColor(Color.parseColor("#E2E8F0"))
+                setTextColor(Color.parseColor("#E0F2FE"))
                 textSize = 11f
-                background = roundedBg("#1E293B", 6, "#334155")
+                background = roundedBg("#13223B", 6, "#1E3A5F")
                 setOnClickListener { copyToClipboard(item.url, "Link copied") }
             }
             btnRow.addView(copyBtn, LinearLayout.LayoutParams(dp(68), dp(32)).apply { rightMargin = dp(6) })
 
             val downloadBtn = Button(this).apply {
                 text = "Download"
-                setTextColor(Color.parseColor("#0B0E14"))
+                setTextColor(Color.parseColor("#060B16"))
                 textSize = 11f
                 setTypeface(null, Typeface.BOLD)
-                background = roundedBg("#00E5FF", 6)
+                background = roundedBg("#38BDF8", 6)
                 setOnClickListener { sendToMainDownloader(item.url) }
             }
             btnRow.addView(downloadBtn, LinearLayout.LayoutParams(dp(86), dp(32)))
 
             card.addView(btnRow)
-
             resultsContainer.addView(card, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -703,8 +629,25 @@ class LinkExtractorActivity : Activity() {
             Toast.makeText(this, "Nothing to copy", Toast.LENGTH_SHORT).show()
             return
         }
+        copyToClipboard(list.joinToString("\n") { it.url }, "Copied ${list.size} links")
+    }
+
+    private fun sendFilteredToBulkQueue() {
+        val list = getFilteredItems()
+        if (list.isEmpty()) {
+            Toast.makeText(this, "No links in this tab", Toast.LENGTH_SHORT).show()
+            return
+        }
         val joined = list.joinToString("\n") { it.url }
-        copyToClipboard(joined, "Copied ${list.size} links")
+        if (callingActivity != null) {
+            setResult(RESULT_OK, Intent().putExtra("extra_bulk_urls", joined))
+            finish()
+        } else {
+            copyToClipboard(joined, "Copied ${list.size} links for Bulk Queue")
+            startActivity(Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            })
+        }
     }
 
     private fun exportFilteredTxt() {
@@ -715,7 +658,6 @@ class LinkExtractorActivity : Activity() {
         }
         val content = list.joinToString("\n") { "[${it.badge}] ${it.title}\n${it.url}\n" }
         val fileName = "Deshi_Links_${System.currentTimeMillis()}.txt"
-
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val values = ContentValues().apply {
@@ -731,8 +673,7 @@ class LinkExtractorActivity : Activity() {
             } else {
                 val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
                 if (!dir.exists()) dir.mkdirs()
-                val file = File(dir, fileName)
-                FileOutputStream(file).use { it.write(content.toByteArray()) }
+                FileOutputStream(File(dir, fileName)).use { it.write(content.toByteArray()) }
                 Toast.makeText(this, "Saved to Downloads/$fileName", Toast.LENGTH_LONG).show()
             }
         } catch (e: Exception) {
@@ -741,12 +682,16 @@ class LinkExtractorActivity : Activity() {
     }
 
     private fun sendToMainDownloader(url: String) {
-        val intent = Intent(this, MainActivity::class.java).apply {
-            action = Intent.ACTION_SEND
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, url)
-            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if (callingActivity != null) {
+            setResult(RESULT_OK, Intent().putExtra("extra_url", url))
+            finish()
+        } else {
+            startActivity(Intent(this, MainActivity::class.java).apply {
+                action = Intent.ACTION_SEND
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, url)
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            })
         }
-        startActivity(intent)
     }
 }

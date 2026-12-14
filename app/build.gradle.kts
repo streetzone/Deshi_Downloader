@@ -15,8 +15,8 @@ android {
         applicationId = "com.streetzone.deshidownloader"
         minSdk = 29
         targetSdk = 34
-        versionCode = 15
-        versionName = "6.2"
+        versionCode = 16
+        versionName = "6.3"
         resValue("string", "build_number", ghBuildNum)
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
