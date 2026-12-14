@@ -36,6 +36,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import org.json.JSONArray
+import org.json.JSONTokener
 import java.io.File
 import java.io.FileOutputStream
 import java.util.LinkedHashMap
@@ -46,8 +47,9 @@ class LinkExtractorActivity : Activity() {
     data class ExtractedItem(
         val url: String,
         val title: String,
-        val category: String,
-        val badge: String
+        val category: String, // "VIDEO", "VPAGE", "EMBED", "PREVIEW"
+        val badge: String,
+        val priority: Int = 50
     )
 
     private lateinit var urlInput: EditText
@@ -57,8 +59,9 @@ class LinkExtractorActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var resultsContainer: LinearLayout
     private lateinit var tabVideosBtn: Button
+    private lateinit var tabVPagesBtn: Button
     private lateinit var tabEmbedsBtn: Button
-    private lateinit var tabAllBtn: Button
+    private lateinit var tabPreviewsBtn: Button
     private lateinit var togglePreviewBtn: Button
     private lateinit var uaToggleBtn: Button
 
@@ -73,14 +76,16 @@ class LinkExtractorActivity : Activity() {
     private val desktopUa =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 
+    private val previewKeywords = listOf(
+        "preview", "thumb", "trailer", "sample", "teaser", "sprite", "poster",
+        "promo", "_t.mp4", "_p.mp4", "mini", "144p", "180p", "/ads/", "ad_"
+    )
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestWindowFeature(Window.FEATURE_NO_TITLE)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            window.statusBarColor = Color.parseColor("#060B16")
-            window.navigationBarColor = Color.parseColor("#060B16")
-        }
-
+        window.statusBarColor = Color.parseColor("#060B16")
+        window.navigationBarColor = Color.parseColor("#060B16")
         buildUi()
         setupWebView()
         handleIncomingIntent(intent)
@@ -141,7 +146,7 @@ class LinkExtractorActivity : Activity() {
         topBar.addView(backBtn, LinearLayout.LayoutParams(dp(42), dp(36)))
 
         val titleView = TextView(this).apply {
-            text = "Link & Video Extractor"
+            text = "Main Video Extractor"
             setTextColor(Color.parseColor("#38BDF8"))
             textSize = 17f
             setTypeface(null, Typeface.BOLD)
@@ -162,7 +167,7 @@ class LinkExtractorActivity : Activity() {
                 if (current.isNotEmpty()) startScan(current)
             }
         }
-        topBar.addView(uaToggleBtn, LinearLayout.LayoutParams(dp(52), dp(34)).apply { rightMargin = dp(6) })
+        topBar.addView(uaToggleBtn, LinearLayout.LayoutParams(dp(50), dp(34)).apply { rightMargin = dp(6) })
 
         togglePreviewBtn = Button(this).apply {
             text = "Page"
@@ -175,7 +180,7 @@ class LinkExtractorActivity : Activity() {
                 text = if (isPreviewVisible) "Hide" else "Page"
             }
         }
-        topBar.addView(togglePreviewBtn, LinearLayout.LayoutParams(dp(54), dp(34)))
+        topBar.addView(togglePreviewBtn, LinearLayout.LayoutParams(dp(52), dp(34)))
         root.addView(topBar)
 
         val urlRow = LinearLayout(this).apply {
@@ -213,7 +218,7 @@ class LinkExtractorActivity : Activity() {
                 }
             }
         }
-        urlRow.addView(pasteBtn, LinearLayout.LayoutParams(dp(62), dp(42)).apply { rightMargin = dp(6) })
+        urlRow.addView(pasteBtn, LinearLayout.LayoutParams(dp(60), dp(42)).apply { rightMargin = dp(6) })
 
         val scanBtn = Button(this).apply {
             text = "Scan"
@@ -226,7 +231,7 @@ class LinkExtractorActivity : Activity() {
                 if (u.isNotEmpty()) startScan(u)
             }
         }
-        urlRow.addView(scanBtn, LinearLayout.LayoutParams(dp(62), dp(42)))
+        urlRow.addView(scanBtn, LinearLayout.LayoutParams(dp(60), dp(42)))
         root.addView(urlRow)
 
         progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -236,9 +241,9 @@ class LinkExtractorActivity : Activity() {
         root.addView(progressBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(4)))
 
         statusText = TextView(this).apply {
-            text = "Ready. Paste any URL or share a page from Chrome."
+            text = "Main = playing stream · Pages = related video links for Bulk Queue."
             setTextColor(Color.parseColor("#7DD3FC"))
-            textSize = 12f
+            textSize = 11.5f
             setPadding(dp(2), dp(6), dp(2), dp(8))
         }
         root.addView(statusText)
@@ -255,13 +260,15 @@ class LinkExtractorActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, 0, 0, dp(8))
         }
-        tabVideosBtn = Button(this).apply { textSize = 12f; setOnClickListener { switchTab("VIDEO") } }
-        tabEmbedsBtn = Button(this).apply { textSize = 12f; setOnClickListener { switchTab("EMBED") } }
-        tabAllBtn = Button(this).apply { textSize = 12f; setOnClickListener { switchTab("LINK") } }
+        tabVideosBtn = Button(this).apply { textSize = 11f; setOnClickListener { switchTab("VIDEO") } }
+        tabVPagesBtn = Button(this).apply { textSize = 11f; setOnClickListener { switchTab("VPAGE") } }
+        tabEmbedsBtn = Button(this).apply { textSize = 11f; setOnClickListener { switchTab("EMBED") } }
+        tabPreviewsBtn = Button(this).apply { textSize = 11f; setOnClickListener { switchTab("PREVIEW") } }
 
-        tabsRow.addView(tabVideosBtn, LinearLayout.LayoutParams(0, dp(36), 1f).apply { rightMargin = dp(4) })
-        tabsRow.addView(tabEmbedsBtn, LinearLayout.LayoutParams(0, dp(36), 1f).apply { rightMargin = dp(4) })
-        tabsRow.addView(tabAllBtn, LinearLayout.LayoutParams(0, dp(36), 1f))
+        tabsRow.addView(tabVideosBtn, LinearLayout.LayoutParams(0, dp(36), 1.15f).apply { rightMargin = dp(3) })
+        tabsRow.addView(tabVPagesBtn, LinearLayout.LayoutParams(0, dp(36), 1.15f).apply { rightMargin = dp(3) })
+        tabsRow.addView(tabEmbedsBtn, LinearLayout.LayoutParams(0, dp(36), 0.85f).apply { rightMargin = dp(3) })
+        tabsRow.addView(tabPreviewsBtn, LinearLayout.LayoutParams(0, dp(36), 0.95f))
         root.addView(tabsRow)
 
         val actionRow = LinearLayout(this).apply {
@@ -297,7 +304,7 @@ class LinkExtractorActivity : Activity() {
             background = roundedBg("#2DD4BF", 8)
             setOnClickListener { sendFilteredToBulkQueue() }
         }
-        actionRow.addView(bulkBtn, LinearLayout.LayoutParams(dp(84), dp(36)).apply { rightMargin = dp(4) })
+        actionRow.addView(bulkBtn, LinearLayout.LayoutParams(dp(82), dp(36)).apply { rightMargin = dp(4) })
 
         val copyAllBtn = Button(this).apply {
             text = "Copy All"
@@ -307,7 +314,7 @@ class LinkExtractorActivity : Activity() {
             background = roundedBg("#0D172A", 8, "#38BDF8")
             setOnClickListener { copyAllFiltered() }
         }
-        actionRow.addView(copyAllBtn, LinearLayout.LayoutParams(dp(70), dp(36)).apply { rightMargin = dp(4) })
+        actionRow.addView(copyAllBtn, LinearLayout.LayoutParams(dp(68), dp(36)).apply { rightMargin = dp(4) })
 
         val exportBtn = Button(this).apply {
             text = ".TXT"
@@ -317,7 +324,7 @@ class LinkExtractorActivity : Activity() {
             background = roundedBg("#1F1A0E", 8, "#FBBF24")
             setOnClickListener { exportFilteredTxt() }
         }
-        actionRow.addView(exportBtn, LinearLayout.LayoutParams(dp(50), dp(36)))
+        actionRow.addView(exportBtn, LinearLayout.LayoutParams(dp(48), dp(36)))
         root.addView(actionRow)
 
         val scroll = ScrollView(this).apply { isFillViewport = true }
@@ -351,7 +358,7 @@ class LinkExtractorActivity : Activity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 progressBar.visibility = View.GONE
-                statusText.text = "Page loaded. Scanning DOM & scripts..."
+                statusText.text = "Page loaded. Filtering previews & extracting video links..."
                 runDomExtractor()
             }
 
@@ -361,7 +368,10 @@ class LinkExtractorActivity : Activity() {
                     val badge = detectMediaBadge(reqUrl)
                     if (badge != null) {
                         val fileName = Uri.parse(reqUrl).lastPathSegment ?: "Stream"
-                        val prev=listOf("preview","thumb","trailer","sample","teaser","sprite","poster","promo","_t.mp4","_p.mp4","144p","180p","/ads/").any{reqUrl.lowercase().contains(it)};runOnUiThread{addItem(ExtractedItem(reqUrl,fileName,if(prev)"LINK" else "VIDEO",if(prev)"PREV" else badge))}
+                        val isPrev = isPreviewUrl(reqUrl)
+                        val cat = if (isPrev) "PREVIEW" else "VIDEO"
+                        val prio = computePriority(reqUrl, badge, isPrev)
+                        runOnUiThread { addItem(ExtractedItem(reqUrl, fileName, cat, if (isPrev) "PREV" else badge, prio)) }
                     }
                 }
                 return super.shouldInterceptRequest(view, request)
@@ -376,8 +386,28 @@ class LinkExtractorActivity : Activity() {
         renderResults()
         progressBar.visibility = View.VISIBLE
         progressBar.progress = 10
-        statusText.text = "Loading page & sniffing network streams..."
+        statusText.text = "Scanning for main streams & video pages..."
         webView.loadUrl(url)
+    }
+
+    private fun isPreviewUrl(url: String): Boolean {
+        val low = url.lowercase()
+        if (low.endsWith(".ts") || low.contains(".ts?")) return false
+        return previewKeywords.any { low.contains(it) }
+    }
+
+    private fun computePriority(url: String, badge: String, isPrev: Boolean): Int {
+        if (isPrev) return 10
+        val low = url.lowercase()
+        var score = when (badge) {
+            "M3U8", "MPD" -> 100
+            "MP4", "MKV", "WEBM" -> 80
+            else -> 60
+        }
+        if (low.contains("master") || low.contains("playlist") || low.contains("index")) score += 15
+        if (low.contains("1080") || low.contains("720") || low.contains("hd")) score += 10
+        if (low.contains("360") || low.contains("240")) score -= 10
+        return score
     }
 
     private fun detectMediaBadge(url: String): String? {
@@ -400,7 +430,10 @@ class LinkExtractorActivity : Activity() {
             (function() {
                 var out = [];
                 var seen = {};
-                function pushItem(url, title, cat, badge) {
+                var prevRx = /(preview|thumb|trailer|sample|teaser|sprite|poster|promo|_t\.mp4|_p\.mp4|144p|180p|\/ads\/)/i;
+                var vpageRx = /(\/video[s]?\/|\/watch|view_video|viewkey=|\/v\/|\/clip\/|\/movie\/|\/reel\/|\/shorts\/|-\d{5,}|\/\d{5,})/i;
+                var junkRx = /(login|signup|register|terms|privacy|contact|about|category|categories|\/tag\/|\/tags\/|\/search|\/ads\/|javascript:|#)/i;
+                function pushItem(url, title, cat, badge, prio) {
                     if (!url || typeof url !== 'string') return;
                     url = url.trim();
                     if (!url.startsWith('http://') && !url.startsWith('https://')) {
@@ -409,38 +442,54 @@ class LinkExtractorActivity : Activity() {
                     if (!url.startsWith('http://') && !url.startsWith('https://')) return;
                     if (seen[url + '|' + cat]) return;
                     seen[url + '|' + cat] = true;
-                    out.push({u: url, t: (title || '').trim().slice(0, 120), c: cat, b: badge});
+                    out.push({u: url, t: (title || '').trim().slice(0, 120), c: cat, b: badge, p: prio});
                 }
-                var pRx=/(preview|thumb|trailer|sample|teaser|sprite|poster|promo|_t\.mp4|_p\.mp4|144p|180p|\/ads\/)/i;document.querySelectorAll('video, video source, source').forEach(function(el){var v=el.tagName==='VIDEO'?el:el.closest('video');
+                document.querySelectorAll('video, video source, source').forEach(function(el) {
+                    var vid = el.tagName === 'VIDEO' ? el : el.closest('video');
                     var src = el.currentSrc || el.src || el.getAttribute('data-src') || el.getAttribute('data-url');
-                    if(src&&!src.startsWith('blob:')&&!(v&&v.muted&&v.loop&&!v.controls)&&!pRx.test(src)){
-                        var b = src.toLowerCase().includes('.m3u8') ? 'M3U8' : (src.toLowerCase().includes('.mpd') ? 'MPD' : 'VIDEO');
-                        pushItem(src, el.getAttribute('title') || document.title || 'Video Tag', 'VIDEO', b);
+                    if (src && !src.startsWith('blob:')) {
+                        var isCardPrev = vid && ((vid.muted && vid.loop && !vid.controls) || prevRx.test(src));
+                        var b = src.toLowerCase().includes('.m3u8') ? 'M3U8' : (src.toLowerCase().includes('.mpd') ? 'MPD' : 'MP4');
+                        if (isCardPrev) {
+                            pushItem(src, 'Hover Preview Clip', 'PREVIEW', 'PREV', 10);
+                        } else {
+                            pushItem(src, el.getAttribute('title') || document.title || 'Main Player Video', 'VIDEO', b, b === 'M3U8' ? 110 : 90);
+                        }
                     }
                 });
                 document.querySelectorAll('iframe').forEach(function(el) {
                     var src = el.src || el.getAttribute('data-src');
-                    if (src && !src.startsWith('about:')) pushItem(src, el.getAttribute('title') || 'Embedded Player', 'EMBED', 'EMBED');
+                    if (src && !src.startsWith('about:')) pushItem(src, el.getAttribute('title') || 'Embedded Player', 'EMBED', 'EMBED', 70);
                 });
-                var vidExt = /\.(mp4|m3u8|mpd|webm|mkv|mov|avi|flv|m4v|3gp|mp3|m4a)(\?|#|$)/i;
-                document.querySelectorAll('a[href]').forEach(function(a) {
-                    var href = a.href;
-                    var label = (a.innerText || a.getAttribute('title') || a.getAttribute('aria-label') || '').trim();
-                    if(vidExt.test(href)&&!pRx.test(href)){
+                var vidExt = /\.(mp4|m3u8|mpd|webm|mkv|mov|avi|flv|m4v|3gp)(\?|#|$)/i;
+                document.querySelectorAll('a[href], [data-href], [data-url], [data-video-url]').forEach(function(el) {
+                    var href = el.href || el.getAttribute('data-href') || el.getAttribute('data-url') || el.getAttribute('data-video-url') || '';
+                    if (!href || junkRx.test(href)) return;
+                    var label = (el.innerText || el.getAttribute('title') || el.getAttribute('aria-label') || '').trim();
+                    if (vidExt.test(href)) {
+                        var isP = prevRx.test(href);
                         var ext = href.match(vidExt)[1].toUpperCase();
-                        pushItem(href, label || 'Direct Media Link', 'VIDEO', ext);
-                    } else {
-                        if(a.querySelector('img,video')&&!/(login|signup|register|terms|privacy|contact|about|category|tag\/|ads\/)/i.test(href)&&href!==window.location.href){var im=a.querySelector('img');pushItem(href,label||(im?(im.alt||im.title||''):'')||'Video Page','LINK','VPAGE');}
+                        pushItem(href, label || (isP ? 'Preview Clip' : 'Direct Video'), isP ? 'PREVIEW' : 'VIDEO', isP ? 'PREV' : ext, isP ? 10 : 85);
+                    } else if (href !== window.location.href) {
+                        var hasThumb = !!el.querySelector('img,video,picture');
+                        var parentCard = el.closest('div,li,article');
+                        var siblingThumb = !!(parentCard && parentCard.querySelector('img,video'));
+                        if (hasThumb || (siblingThumb && vpageRx.test(href)) || vpageRx.test(href)) {
+                            var im = el.querySelector('img') || (parentCard ? parentCard.querySelector('img') : null);
+                            var vt = label || (im ? (im.alt || im.title || '') : '') || 'Video Page';
+                            pushItem(href, vt, 'VPAGE', 'PAGE', hasThumb ? 80 : 72);
+                        }
                     }
                 });
                 var html = document.documentElement ? document.documentElement.innerHTML : '';
                 var rx = /https?:\/\/[^\s"'<>\\]+\.(?:m3u8|mp4|mpd)(?:\?[^\s"'<>\\]*)?/gi;
                 var m, count = 0;
-                while ((m = rx.exec(html)) !== null && count < 60) {
+                while ((m = rx.exec(html)) !== null && count < 80) {
                     count++;
                     var found = m[0].replace(/\\\//g, '/');
+                    var isP = prevRx.test(found);
                     var b = found.toLowerCase().includes('.m3u8') ? 'M3U8' : (found.toLowerCase().includes('.mpd') ? 'MPD' : 'MP4');
-                    if(!pRx.test(found))pushItem(found,'Main Stream','VIDEO',b);
+                    pushItem(found, isP ? 'Preview Script URL' : 'Main Script Stream', isP ? 'PREVIEW' : 'VIDEO', isP ? 'PREV' : b, isP ? 10 : (b === 'M3U8' ? 105 : 80));
                 }
                 return JSON.stringify(out);
             })();
@@ -449,35 +498,36 @@ class LinkExtractorActivity : Activity() {
         webView.evaluateJavascript(js) { rawResult ->
             try {
                 if (rawResult.isNullOrBlank() || rawResult == "null") return@evaluateJavascript
-                val unescaped = org.json.JSONTokener(rawResult).nextValue() as? String ?: return@evaluateJavascript
+                val unescaped = JSONTokener(rawResult).nextValue() as? String ?: return@evaluateJavascript
                 val arr = JSONArray(unescaped)
                 for (i in 0 until arr.length()) {
                     val obj = arr.getJSONObject(i)
                     val u = obj.optString("u")
                     val t = obj.optString("t")
-                    val c = obj.optString("c", "LINK")
-                    val b = obj.optString("b", "LINK")
-                    if (u.isNotBlank()) addItem(ExtractedItem(u, t.ifBlank { u }, c, b), refreshNow = false)
+                    val c = obj.optString("c", "VPAGE")
+                    val b = obj.optString("b", "PAGE")
+                    val p = obj.optInt("p", 50)
+                    if (u.isNotBlank()) addItem(ExtractedItem(u, t.ifBlank { u }, c, b, p), refreshNow = false)
                 }
                 renderResults()
                 val vCount = itemsMap.values.count { it.category == "VIDEO" }
-                val eCount = itemsMap.values.count { it.category == "EMBED" }
-                val lCount = itemsMap.values.count { it.category == "LINK" }
-                statusText.text = "Found $vCount video/stream(s), $eCount embed(s), $lCount page link(s)."
+                val vpCount = itemsMap.values.count { it.category == "VPAGE" }
+                val prCount = itemsMap.values.count { it.category == "PREVIEW" }
+                statusText.text = "$vCount main stream(s), $vpCount video page(s) ($prCount previews hidden)."
             } catch (e: Exception) {
-                statusText.text = "Scan complete (${itemsMap.size} links)."
+                statusText.text = "Scan complete (${itemsMap.size} items)."
             }
         }
     }
 
     private fun addItem(item: ExtractedItem, refreshNow: Boolean = true) {
         val existing = itemsMap[item.url]
-        if (existing == null || (existing.category == "LINK" && item.category == "VIDEO")) {
+        if (existing == null || item.priority > existing.priority) {
             itemsMap[item.url] = item
             if (refreshNow) {
                 renderResults()
                 val vCount = itemsMap.values.count { it.category == "VIDEO" }
-                statusText.text = "Sniffed $vCount video/stream(s), ${itemsMap.size} total links."
+                statusText.text = "Found $vCount main stream(s) (${itemsMap.size} total)."
             }
         }
     }
@@ -490,14 +540,21 @@ class LinkExtractorActivity : Activity() {
 
     private fun updateTabStyles() {
         val vCount = itemsMap.values.count { it.category == "VIDEO" }
+        val vpCount = itemsMap.values.count { it.category == "VPAGE" }
         val eCount = itemsMap.values.count { it.category == "EMBED" }
-        val lCount = itemsMap.values.count { it.category == "LINK" }
+        val pCount = itemsMap.values.count { it.category == "PREVIEW" }
 
-        tabVideosBtn.text = "Videos ($vCount)"
-        tabEmbedsBtn.text = "Embeds ($eCount)"
-        tabAllBtn.text = "Links ($lCount)"
+        tabVideosBtn.text = "Main ($vCount)"
+        tabVPagesBtn.text = "Pages ($vpCount)"
+        tabEmbedsBtn.text = "Embed ($eCount)"
+        tabPreviewsBtn.text = "Prev ($pCount)"
 
-        listOf(tabVideosBtn to "VIDEO", tabEmbedsBtn to "EMBED", tabAllBtn to "LINK").forEach { (btn, key) ->
+        listOf(
+            tabVideosBtn to "VIDEO",
+            tabVPagesBtn to "VPAGE",
+            tabEmbedsBtn to "EMBED",
+            tabPreviewsBtn to "PREVIEW"
+        ).forEach { (btn, key) ->
             val active = currentTab == key
             btn.background = if (active) roundedBg("#38BDF8", 8) else roundedBg("#0D172A", 8, "#1E3A5F")
             btn.setTextColor(if (active) Color.parseColor("#060B16") else Color.parseColor("#CBD5E1"))
@@ -506,13 +563,15 @@ class LinkExtractorActivity : Activity() {
     }
 
     private fun getFilteredItems(): List<ExtractedItem> {
-        return itemsMap.values.filter { item ->
-            item.category == currentTab &&
-                (searchQuery.isEmpty() ||
-                    item.url.lowercase().contains(searchQuery) ||
-                    item.title.lowercase().contains(searchQuery) ||
-                    item.badge.lowercase().contains(searchQuery))
-        }
+        return itemsMap.values
+            .filter { item ->
+                item.category == currentTab &&
+                    (searchQuery.isEmpty() ||
+                        item.url.lowercase().contains(searchQuery) ||
+                        item.title.lowercase().contains(searchQuery) ||
+                        item.badge.lowercase().contains(searchQuery))
+            }
+            .sortedByDescending { it.priority }
     }
 
     private fun renderResults() {
@@ -521,8 +580,13 @@ class LinkExtractorActivity : Activity() {
         val list = getFilteredItems()
 
         if (list.isEmpty()) {
+            val hintMsg = if (currentTab == "VIDEO") {
+                "No main video stream caught yet.\nTap 'Page' above and press Play on the main video, OR switch to 'Pages' tab for related video links."
+            } else {
+                "No items in this tab."
+            }
             val empty = TextView(this).apply {
-                text = "No items in this tab yet.\nIf videos load on play, tap 'Page' above and press Play."
+                text = hintMsg
                 setTextColor(Color.parseColor("#64748B"))
                 textSize = 13f
                 gravity = Gravity.CENTER
@@ -547,8 +611,9 @@ class LinkExtractorActivity : Activity() {
             val badgeColor = when (item.badge) {
                 "M3U8", "MPD" -> "#A855F7"
                 "MP4", "WEBM", "MKV", "VIDEO" -> "#10B981"
+                "PAGE" -> "#38BDF8"
                 "EMBED" -> "#F59E0B"
-                else -> "#38BDF8"
+                else -> "#64748B"
             }
 
             val badgeView = TextView(this).apply {

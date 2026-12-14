@@ -221,6 +221,7 @@ class PlayerService : Service() {
         @Volatile var currentTitle: String = ""
         @Volatile var currentArt: Bitmap? = null
         @Volatile var bgAudioEnabled: Boolean = false
+        @Volatile var currentIsAudio: Boolean = false
         @Volatile var repeatEnabled: Boolean = false
         @Volatile var eqPresetIndex: Int = 0 // 0=Off, 1=Bass, 2=Pop, 3=Rock, 4=Classic
 
@@ -228,6 +229,21 @@ class PlayerService : Service() {
         private var bassBoost: BassBoost? = null
         private val sleepHandler = Handler(Looper.getMainLooper())
         private var sleepTask: Runnable? = null
+
+
+        fun isAudioMedia(ctx: Context, uriStr: String, titleStr: String): Boolean {
+            val lowUri = uriStr.lowercase().substringBefore("?")
+            val lowTitle = titleStr.lowercase()
+            val exts = listOf(".mp3", ".m4a", ".aac", ".ogg", ".wav", ".flac", ".opus")
+            if (exts.any { lowUri.endsWith(it) || lowTitle.endsWith(it) }) return true
+            if (lowUri.contains("/audio/")) return true
+            return try {
+                val mime = ctx.contentResolver.getType(Uri.parse(uriStr)) ?: ""
+                mime.startsWith("audio/")
+            } catch (_: Throwable) {
+                false
+            }
+        }
 
         fun ensurePlayer(ctx: Context, uriStr: String, titleStr: String, reopen: Boolean): ExoPlayer {
             val app = ctx.applicationContext
@@ -242,7 +258,8 @@ class PlayerService : Service() {
 
             currentUri = uriStr
             currentTitle = titleStr.ifBlank { "Deshi Player" }
-            if (titleStr.endsWith(".mp3", ignoreCase = true) || titleStr.endsWith(".m4a", ignoreCase = true)) {
+            currentIsAudio = isAudioMedia(app, uriStr, titleStr)
+            if (currentIsAudio) {
                 bgAudioEnabled = true
             }
             currentArt = makeFallbackArt()
@@ -393,6 +410,7 @@ class PlayerService : Service() {
             currentTitle = ""
             currentArt = null
             bgAudioEnabled = false
+            currentIsAudio = false
             cancelSleepTimer()
             try {
                 app.stopService(Intent(app, PlayerService::class.java))

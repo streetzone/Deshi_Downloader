@@ -20,6 +20,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
+import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.EditText
@@ -99,7 +100,7 @@ class BrowserActivity : Activity() {
         val closeBtn = makeTopBtn("←") { finish() }
         val backBtn = makeTopBtn("‹") { if (web.canGoBack()) web.goBack() else loadStartPage() }
         val fwdBtn = makeTopBtn("›") { if (web.canGoForward()) web.goForward() }
-        val homeBtn = makeTopBtn("⌂") { loadStartPage() }
+        val homeBtn = makeTopBtn("⌂") { saveLastUrl(""); loadStartPage() }
 
         urlInput = EditText(this).apply {
             hint = "Search Google or enter URL..."
@@ -140,6 +141,8 @@ class BrowserActivity : Activity() {
         val extractBtn=makeTopBtn("🔗"){val u=web.url?:currentUrl;val i=android.content.Intent(this@BrowserActivity,LinkExtractorActivity::class.java);if(!u.isNullOrBlank())i.putExtra("url",u);startActivity(i)}
 topBar.addView(extractBtn)
 topBar.addView(refreshBtn)
+        val menuBtn = makeTopBtn("⋮") { showBrowserMenu() }
+        topBar.addView(menuBtn)
         mainCol.addView(topBar)
 
         progBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -184,6 +187,7 @@ topBar.addView(refreshBtn)
                 super.doUpdateVisitedHistory(view, url, isReload)
                 if (!url.isNullOrBlank() && !url.startsWith("about:") && !url.startsWith("https://deshi.local")) {
                     currentUrl = url
+                    saveLastUrl(url)
                     if (!urlInput.hasFocus()) urlInput.setText(url)
                     detectedStreamUrl = ""
                 }
@@ -192,6 +196,8 @@ topBar.addView(refreshBtn)
             override fun onPageFinished(view: WebView?, url: String?) {
                 if (!url.isNullOrBlank() && !url.startsWith("about:") && !url.startsWith("https://deshi.local")) {
                     currentUrl = url
+                    saveLastUrl(url)
+                    addHistoryEntry(url, view?.title ?: url)
                     urlInput.setText(url)
                     detectedStreamUrl = ""
                 } else if (url?.startsWith("https://deshi.local") == true) {
@@ -702,8 +708,6 @@ render();
             sheetScrim.visibility = View.GONE
         } else if (web.canGoBack()) {
             web.goBack()
-        } else if (currentUrl.isNotBlank()) {
-            loadStartPage()
         } else {
             super.onBackPressed()
         }
@@ -729,6 +733,94 @@ render();
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    private fun bPrefs() = getSharedPreferences("deshi_browser", MODE_PRIVATE)
+
+    private fun saveLastUrl(u: String) {
+        bPrefs().edit().putString("last_url", u).apply()
+    }
+
+    private fun getLastUrl(): String = bPrefs().getString("last_url", "") ?: ""
+
+    private fun addHistoryEntry(url: String, title: String) {
+        if (url.isBlank() || url.startsWith("https://deshi.local")) return
+        try {
+            val arr = JSONArray(bPrefs().getString("history", "[]") ?: "[]")
+            val out = JSONArray()
+            out.put(JSONObject().put("u", url).put("t", title.ifBlank { url }).put("ts", System.currentTimeMillis()))
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                if (obj.optString("u") != url && out.length() < 80) out.put(obj)
+            }
+            bPrefs().edit().putString("history", out.toString()).apply()
+        } catch (_: Throwable) {}
+    }
+
+    private fun showBrowserMenu() {
+        val opts = arrayOf("Browser History", "Extract Page Links", "Clear History", "Clear All Data (Cache, Cookies, History)", "Go Home")
+        AlertDialog.Builder(this)
+            .setTitle("Browser Options")
+            .setItems(opts) { _, which ->
+                when (which) {
+                    0 -> showHistoryDialog()
+                    1 -> {
+                        val u = web.url ?: currentUrl
+                        val i = android.content.Intent(this, LinkExtractorActivity::class.java)
+                        if (u.isNotBlank()) i.putExtra("url", u)
+                        startActivity(i)
+                    }
+                    2 -> {
+                        bPrefs().edit().remove("history").apply()
+                        Toast.makeText(this, "History cleared", Toast.LENGTH_SHORT).show()
+                    }
+                    3 -> clearAllBrowserData()
+                    4 -> { saveLastUrl(""); loadStartPage() }
+                }
+            }
+            .show()
+    }
+
+    private fun showHistoryDialog() {
+        val arr = try { JSONArray(bPrefs().getString("history", "[]") ?: "[]") } catch (_: Throwable) { JSONArray() }
+        if (arr.length() == 0) {
+            Toast.makeText(this, "No browsing history yet", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val labels = Array(arr.length()) { i ->
+            val o = arr.optJSONObject(i)
+            val t = o?.optString("t") ?: ""
+            val u = o?.optString("u") ?: ""
+            if (t.isNotBlank() && t != u) "$t\n$u" else u
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Browser History (${arr.length()})")
+            .setItems(labels) { _, which ->
+                val u = arr.optJSONObject(which)?.optString("u") ?: ""
+                if (u.isNotBlank()) navigate(u)
+            }
+            .setNeutralButton("Clear History") { _, _ ->
+                bPrefs().edit().remove("history").apply()
+                Toast.makeText(this, "History cleared", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+    private fun clearAllBrowserData() {
+        try {
+            web.clearCache(true)
+            web.clearHistory()
+            web.clearFormData()
+            CookieManager.getInstance().removeAllCookies(null)
+            CookieManager.getInstance().flush()
+            WebStorage.getInstance().deleteAllData()
+            bPrefs().edit().remove("history").remove("last_url").apply()
+            loadStartPage()
+            Toast.makeText(this, "All browser data cleared!", Toast.LENGTH_SHORT).show()
+        } catch (_: Throwable) {
+            Toast.makeText(this, "Cleared local data", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     companion object {
         const val EXTRA_START_URL = "start_url"

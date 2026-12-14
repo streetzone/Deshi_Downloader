@@ -50,6 +50,19 @@ class PlayerActivity : Activity() {
     private lateinit var topBar: LinearLayout
     private lateinit var titleTv: TextView
     private lateinit var unlockPill: LinearLayout
+    private lateinit var musicOverlay: LinearLayout
+    private lateinit var musicArtView: android.widget.ImageView
+    private lateinit var musicTitleTv: TextView
+    private lateinit var musicTimeTv: TextView
+    private lateinit var musicSeekBar: android.widget.SeekBar
+    private lateinit var musicPlayBtn: TextView
+    private var isUserSeekingMusic = false
+    private val musicTick = object : Runnable {
+        override fun run() {
+            updateMusicUi()
+            handler.postDelayed(this, 500)
+        }
+    }
 
     // Clean Options Menu Bottom Sheet
     private lateinit var menuScrim: FrameLayout
@@ -102,7 +115,7 @@ class PlayerActivity : Activity() {
         seekHud.visibility = View.GONE
     }
     private val hideBars = Runnable {
-        if (!locked) topBar.visibility = View.GONE
+        if (!locked && !PlayerService.currentIsAudio) topBar.visibility = View.GONE
         unlockPill.visibility = View.GONE
     }
 
@@ -141,6 +154,142 @@ class PlayerActivity : Activity() {
             controllerShowTimeoutMs = 2800
         }
         root.addView(playerView)
+
+        // Dedicated Music Player UI (shown automatically for MP3 / Audio files)
+        musicOverlay = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(24), dp(64), dp(24), dp(32))
+            setBackgroundColor(bgCol)
+            visibility = View.GONE
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+
+        val artCard = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(220), dp(220)).apply { bottomMargin = dp(24) }
+            background = GradientDrawable().apply {
+                setColor(0xFF141824.toInt())
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(2), skinAccent)
+            }
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+        }
+        musicArtView = android.widget.ImageView(this).apply {
+            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+        artCard.addView(musicArtView)
+        musicOverlay.addView(artCard)
+
+        val audioBadge = TextView(this).apply {
+            text = "MUSIC PLAYER · AUDIO"
+            setTextColor(skinAccent)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            setPadding(dp(12), dp(4), dp(12), dp(4))
+            background = GradientDrawable().apply {
+                setColor(0x22FFFFFF)
+                cornerRadius = dp(99).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(10) }
+        }
+        musicOverlay.addView(audioBadge)
+
+        musicTitleTv = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
+            gravity = Gravity.CENTER
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(22) }
+        }
+        musicOverlay.addView(musicTitleTv)
+
+        musicSeekBar = android.widget.SeekBar(this).apply {
+            max = 1000
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                    if (fromUser) {
+                        val dur = player?.duration?.coerceAtLeast(1L) ?: 1L
+                        val target = (dur * progress) / 1000L
+                        musicTimeTv.text = "${fmtTime(target)} / ${fmtTime(dur)}"
+                    }
+                }
+                override fun onStartTrackingTouch(sb: android.widget.SeekBar?) { isUserSeekingMusic = true }
+                override fun onStopTrackingTouch(sb: android.widget.SeekBar?) {
+                    isUserSeekingMusic = false
+                    val dur = player?.duration?.coerceAtLeast(1L) ?: 1L
+                    val target = (dur * (sb?.progress ?: 0)) / 1000L
+                    player?.seekTo(target)
+                }
+            })
+        }
+        musicOverlay.addView(musicSeekBar)
+
+        musicTimeTv = TextView(this).apply {
+            text = "0:00 / 0:00"
+            setTextColor(0xFF94A3B8.toInt())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(6); bottomMargin = dp(24) }
+        }
+        musicOverlay.addView(musicTimeTv)
+
+        val ctrlRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        fun makeMusicBtn(label: String, sizeDp: Int, bg: Int, fg: Int, onClick: () -> Unit): TextView {
+            return TextView(this).apply {
+                text = label
+                setTextColor(fg)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (sizeDp > 56) 22f else 15f)
+                gravity = Gravity.CENTER
+                background = GradientDrawable().apply {
+                    setColor(bg)
+                    cornerRadius = dp(99).toFloat()
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)).apply {
+                    leftMargin = dp(10); rightMargin = dp(10)
+                }
+                setOnClickListener { onClick() }
+            }
+        }
+        val rewBtn = makeMusicBtn("-10s", 52, 0xFF1E293B.toInt(), Color.WHITE) {
+            player?.let { p -> p.seekTo((p.currentPosition - 10_000L).coerceAtLeast(0L)) }
+        }
+        musicPlayBtn = makeMusicBtn("❚❚", 68, skinAccent, 0xFF060B16.toInt()) {
+            player?.let { p ->
+                if (p.isPlaying) p.pause() else p.play()
+                updateMusicUi()
+            }
+        }
+        val fwdBtn = makeMusicBtn("+10s", 52, 0xFF1E293B.toInt(), Color.WHITE) {
+            player?.let { p -> p.seekTo(p.currentPosition + 10_000L) }
+        }
+        ctrlRow.addView(rewBtn)
+        ctrlRow.addView(musicPlayBtn)
+        ctrlRow.addView(fwdBtn)
+        musicOverlay.addView(ctrlRow)
+        root.addView(musicOverlay)
 
         // Ultra-Clean Top Bar: ONLY Back, Title, Lock, and Options Menu
         topBar = LinearLayout(this).apply {
@@ -530,6 +679,31 @@ class PlayerActivity : Activity() {
             playerView.player = exo
         }
         syncMenuLabels()
+        val isAudio = PlayerService.currentIsAudio || PlayerService.isAudioMedia(this, uriStr, titleStr)
+        if (isAudio) {
+            musicOverlay.visibility = View.VISIBLE
+            playerView.useController = false
+            topBar.visibility = View.VISIBLE
+            musicTitleTv.text = titleStr.ifBlank { "Deshi Music" }
+            handler.removeCallbacks(musicTick)
+            handler.post(musicTick)
+        } else {
+            musicOverlay.visibility = View.GONE
+            playerView.useController = !locked
+            handler.removeCallbacks(musicTick)
+        }
+    }
+
+    private fun updateMusicUi() {
+        val p = player ?: return
+        PlayerService.currentArt?.let { musicArtView.setImageBitmap(it) }
+        musicPlayBtn.text = if (p.isPlaying) "❚❚" else "▶"
+        val dur = p.duration.coerceAtLeast(0L)
+        val pos = p.currentPosition.coerceAtLeast(0L)
+        if (!isUserSeekingMusic) {
+            musicTimeTv.text = "${fmtTime(pos)} / ${fmtTime(dur)}"
+            if (dur > 0) musicSeekBar.progress = ((pos * 1000L) / dur).toInt().coerceIn(0, 1000)
+        }
     }
 
     private fun showVertHud(leftSide: Boolean, icon: IconType, fraction: Float) {
