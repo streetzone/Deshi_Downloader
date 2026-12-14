@@ -216,6 +216,23 @@ body[data-theme="aurora"]{--r:20px}
 body[data-theme="aurora"]:before{height:360px;background:radial-gradient(ellipse at 30% 0%,rgba(192,132,252,.28),transparent 55%),radial-gradient(ellipse at 75% 15%,rgba(236,72,153,.22),transparent 55%);animation:floatBg 7s ease-in-out infinite alternate}
 body[data-theme="aurora"] .bar i{background:linear-gradient(90deg,#c084fc,#ec4899,#38bdf8,#c084fc);background-size:300% 100%;animation:slideBar 2s linear infinite}
 
+body[data-theme="winterfrost"]{--r:22px;--gold:#38bdf8;--gold2:#7dd3fc;font-family:system-ui,sans-serif}
+body[data-theme="winterfrost"]:before{height:380px;background:radial-gradient(circle at 25% 10%,rgba(56,189,248,.26),transparent 50%);animation:floatBg 8s ease-in-out infinite alternate}
+body[data-theme="winterfrost"] .card,body[data-theme="winterfrost"] .ptile{background:rgba(13,23,42,.68);backdrop-filter:blur(20px);border-color:rgba(125,211,252,.24)}
+body[data-theme="winterfrost"] .bar i{background:linear-gradient(90deg,#0284c7,#38bdf8,#e0f2fe,#38bdf8);background-size:250% 100%;animation:slideBar 1.6s linear infinite}
+body[data-theme="arcticaurora"]{--r:18px;--gold:#2dd4bf;--gold2:#a855f7;font-family:"Trebuchet MS",sans-serif}
+body[data-theme="arcticaurora"]:before{height:380px;background:radial-gradient(ellipse at 25% 0%,rgba(45,212,191,.28),transparent 55%),radial-gradient(ellipse at 75% 15%,rgba(168,85,247,.26),transparent 55%);animation:floatBg 6s ease-in-out infinite alternate}
+body[data-theme="arcticaurora"] .card,body[data-theme="arcticaurora"] .ptile{box-shadow:0 0 18px rgba(45,212,191,.08),inset 0 1px 0 rgba(168,85,247,.24)}
+body[data-theme="arcticaurora"] .bar i{background:linear-gradient(90deg,#2dd4bf,#a855f7,#38bdf8,#2dd4bf);background-size:300% 100%;animation:slideBar 1.8s linear infinite}
+body[data-theme="nordicpine"]{--r:14px;--gold:#fbbf24;--gold2:#10b981;font-family:Georgia,serif}
+body[data-theme="nordicpine"]:before{height:340px;background:radial-gradient(circle at 20% 10%,rgba(16,185,129,.22),transparent 50%);animation:floatBg 10s ease-in-out infinite alternate}
+body[data-theme="nordicpine"] .card,body[data-theme="nordicpine"] .ptile{box-shadow:inset 0 1px 0 rgba(251,191,36,.20),0 6px 20px rgba(0,0,0,.38)}
+body[data-theme="nordicpine"] .bar i{background:linear-gradient(90deg,#10b981,#fbbf24,#10b981);background-size:200% 100%;animation:slideBar 2.1s linear infinite}
+body[data-theme="midnightember"]{--r:10px;--gold:#f59e0b;--gold2:#ef4444;font-family:"Courier New",monospace}
+body[data-theme="midnightember"]:before{height:340px;background:radial-gradient(circle at 30% 10%,rgba(245,158,11,.20),transparent 50%);animation:floatBg 7s ease-in-out infinite alternate}
+body[data-theme="midnightember"] .card,body[data-theme="midnightember"] .ptile{box-shadow:inset 0 1px 0 rgba(245,158,11,.24),0 8px 24px rgba(0,0,0,.5)}
+body[data-theme="midnightember"] .bar i{background:linear-gradient(90deg,#ef4444,#f59e0b,#fde68a,#ef4444);background-size:250% 100%;animation:slideBar 1.7s linear infinite}
+
 body[data-theme="emerald"]{--r:6px;font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
 body[data-theme="emerald"]:before{height:100vh;background:repeating-linear-gradient(0deg,rgba(16,185,129,.035) 0,rgba(16,185,129,.035) 1px,transparent 1px,transparent 4px)}
 body[data-theme="emerald"] .card{border-color:rgba(16,185,129,.35)}
@@ -245,7 +262,7 @@ body[data-theme="light"] .bar i{background:linear-gradient(90deg,#0284c7,#4f46e5
     <div class="logo"><svg class="i" viewBox="0 0 24 24" data-ic="download"></svg></div>
     <div>
       <h1>Deshi Downloader</h1>
-      <div class="sub">Created by Sudip <span class="ver-pill">v6.2</span></div>
+      <div class="sub">Created by Sudip <span class="ver-pill">v6.3</span></div>
     </div>
   </div>
   <div class="hright">
@@ -349,7 +366,7 @@ body[data-theme="light"] .bar i{background:linear-gradient(90deg,#0284c7,#4f46e5
 <div class="screen" id="s_pro">
   <div class="pro-dash">
     <div class="ptag">Deshi Pro Suite</div>
-    <h2>BLACK &amp; GOLD</h2>
+    <h2 id="proThemeTitle">BLACK &amp; GOLD</h2>
     <div class="stats-grid">
       <div class="stat-box"><b id="stFiles">0</b><span>Files</span></div>
       <div class="stat-box"><b id="stSize">0 B</b><span>Saved</span></div>
@@ -390,7 +407,7 @@ body[data-theme="light"] .bar i{background:linear-gradient(90deg,#0284c7,#4f46e5
     <div class="ptile" id="tileSchedule"><span data-ic="clock"></span><span>Schedule</span></div>
     <div class="ptile" id="tileCookies"><span data-ic="key"></span><span>Auto-Cookies</span></div>
     <div class="ptile" id="tileBackup"><span data-ic="cloud"></span><span>Backup</span></div>
-    <div class="ptile" id="tileExtractor"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>Link Extractor</span></div>
+    <div class="ptile" id="tileExtractor"><span data-ic="link"></span><span>Link Extractor</span></div>
   </div>
 </div>
 
@@ -717,6 +734,8 @@ function applyTheme(){
   r.setProperty('--bg',t.bg);r.setProperty('--card',t.card);r.setProperty('--card2',t.card2);
   r.setProperty('--line',t.line);r.setProperty('--txt',t.txt);r.setProperty('--mut',t.mut);
   r.setProperty('--navbg',t.nav);r.setProperty('--acc',t.acc);r.setProperty('--acc2',t.acc2);
+if(['winterfrost','arcticaurora','nordicpine','midnightember'].includes(key)){r.setProperty('--gold',t.acc);r.setProperty('--gold2',t.acc2);}else{r.removeProperty('--gold');r.removeProperty('--gold2');}
+const pt=document.getElementById('proThemeTitle');if(pt)pt.textContent=t.name.toUpperCase();
 }
 
 function syncSettings(){
@@ -1562,7 +1581,7 @@ try{
     if(te && !te.__bound){
       te.__bound=true;
       te.addEventListener('click',function(){
-        if(window.Android && Android.openLinkExtractor) Android.openLinkExtractor('');
+        if(window.AndroidApp && AndroidApp.openLinkExtractor) AndroidApp.openLinkExtractor('');
       });
     }
   }
