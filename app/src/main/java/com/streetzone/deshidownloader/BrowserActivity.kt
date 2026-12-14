@@ -137,7 +137,7 @@ class BrowserActivity : Activity() {
         topBar.addView(fwdBtn)
         topBar.addView(homeBtn)
         topBar.addView(urlInput)
-        val extractBtn=makeTopBtn("🔗"){val u=web.url?:currentUrl;val i=Intent(this@BrowserActivity,LinkExtractorActivity::class.java);if(!u.isNullOrBlank())i.putExtra("url",u);startActivity(i)}
+        val extractBtn=makeTopBtn("🔗"){val u=web.url?:currentUrl;val i=android.content.Intent(this@BrowserActivity,LinkExtractorActivity::class.java);if(!u.isNullOrBlank())i.putExtra("url",u);startActivity(i)}
 topBar.addView(extractBtn)
 topBar.addView(refreshBtn)
         mainCol.addView(topBar)
