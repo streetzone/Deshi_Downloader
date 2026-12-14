@@ -148,7 +148,7 @@ class LinkExtractorActivity : Activity() {
     }
 
     private fun extractFirstUrl(text: String): String? {
-        val matcher = Pattern.compile("https?://[^\s"'<>]+", Pattern.CASE_INSENSITIVE).matcher(text)
+        val matcher = Pattern.compile("https?://[^\\s\"'<>]+", Pattern.CASE_INSENSITIVE).matcher(text)
         return if (matcher.find()) matcher.group() else null
     }
 

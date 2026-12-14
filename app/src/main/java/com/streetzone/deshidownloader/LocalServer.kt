@@ -491,7 +491,7 @@ class LocalServer(private val ctx: Context) : NanoHTTPD("127.0.0.1", Engine.PORT
 
         private fun cleanXml(raw: String): String {
             return raw.replace("<![CDATA[", "").replace("]]>", "")
-                .replace("&amp;", "&").replace("&quot;", """)
+                .replace("&amp;", "&").replace("&quot;", "\"")
                 .replace("&#39;", "'").replace("&apos;", "'")
                 .replace("&lt;", "<").replace("&gt;", ">")
                 .trim()

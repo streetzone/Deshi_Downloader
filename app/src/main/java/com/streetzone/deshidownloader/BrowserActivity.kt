@@ -213,7 +213,7 @@ class BrowserActivity : Activity() {
             background = GradientDrawable().apply {
                 setColor(Color.TRANSPARENT)
                 cornerRadius = dp(6).toFloat()
-                setStroke(dp(1.8f).toInt(), 0xFFCBD5E1.toInt())
+                setStroke(dp(2), 0xFFCBD5E1.toInt())
             }
             layoutParams = LinearLayout.LayoutParams(dp(26), dp(24)).apply {
                 leftMargin = dp(2)
