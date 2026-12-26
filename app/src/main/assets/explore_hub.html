@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Explore Hub</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#0b0c10;color:#eef2ff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;height:100%;overflow:hidden}
+.app{display:flex;flex-direction:column;height:100vh}
+
+/* Header */
+.hdr{display:flex;align-items:center;gap:10px;padding:12px 14px 10px;background:#11141e;border-bottom:1px solid #1e2333;flex-shrink:0}
+.hdr-ico{width:34px;height:34px;border-radius:11px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.28);display:grid;place-items:center;color:#38bdf8;flex-shrink:0}
+.hdr-txt{flex:1;min-width:0}
+.hdr-title{font-size:16px;font-weight:800;letter-spacing:-.2px;color:#f8fafc;line-height:1.15}
+.hdr-sub{font-size:11px;color:#8b93ab;margin-top:2px}
+.icon-btn{width:36px;height:36px;border-radius:11px;border:1px solid #242a3d;background:#171b28;color:#cbd5e1;display:grid;place-items:center;cursor:pointer;flex-shrink:0}
+.icon-btn:active{transform:scale(.94);background:#22283a}
+
+/* Search Bar */
+.search-wrap{padding:10px 14px 8px;background:#0e1018;border-bottom:1px solid #1a1f2e;flex-shrink:0}
+.search-box{display:flex;align-items:center;gap:9px;background:#171b27;border:1px solid #282f44;border-radius:14px;padding:0 12px;height:42px}
+.search-box:focus-within{border-color:#38bdf8}
+.search-box svg{color:#7c859e;flex-shrink:0}
+.search-box input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font-size:13.5px}
+.search-box input::placeholder{color:#6f7891}
+.clr-btn{background:none;border:0;color:#8b93ab;padding:4px;display:none;cursor:pointer}
+.clr-btn.show{display:grid;place-items:center}
+
+/* Main Scroll Content */
+.content{flex:1;overflow-y:auto;padding:10px 14px 22px;-webkit-overflow-scrolling:touch}
+.content::-webkit-scrollbar{display:none}
+
+/* A-Z Strip */
+.az-strip{display:flex;gap:5px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.az-strip::-webkit-scrollbar{display:none}
+.az-btn{min-width:30px;height:28px;padding:0 8px;border-radius:9px;border:1px solid #23283a;background:#131620;color:#94a3b8;font-size:11.5px;font-weight:700;cursor:pointer;flex-shrink:0}
+.az-btn.on{background:#38bdf8;color:#05101a;border-color:#38bdf8}
+
+/* Category Pills */
+.cat-strip{display:flex;gap:7px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.cat-strip::-webkit-scrollbar{display:none}
+.cat-chip{padding:7px 12px;border-radius:99px;border:1px solid #242a3d;background:#131620;color:#cbd5e1;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:6px}
+.cat-chip .cnt{font-size:10px;color:#7c859e;background:#1d2233;padding:1px 6px;border-radius:99px}
+.cat-chip.on{background:rgba(56,189,248,.16);color:#38bdf8;border-color:#38bdf8}
+.cat-chip.on .cnt{background:rgba(56,189,248,.22);color:#bae6fd}
+
+/* Section Heading */
+.sec-row{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 10px}
+.sec-row h3{margin:0;font-size:12px;letter-spacing:.7px;text-transform:uppercase;color:#94a3b8;font-weight:700}
+.sec-row span{font-size:11px;color:#64748b;font-weight:600}
+
+/* Site Card List */
+.site-list{display:flex;flex-direction:column;gap:8px}
+.site-card{display:flex;align-items:center;gap:11px;background:#131620;border:1px solid #212636;border-radius:15px;padding:10px 11px;cursor:pointer;transition:border-color .15s,background .15s}
+.site-card:active{background:#191e2c;border-color:#38bdf8}
+.rank{width:26px;font-size:11.5px;font-weight:800;text-align:center;color:#64748b;flex-shrink:0}
+.rank.r1{color:#f5c84c}
+.rank.r2{color:#cbd5e1}
+.rank.r3{color:#d98a4e}
+.logo{width:38px;height:38px;border-radius:11px;background:#1b2030;border:1px solid #282f44;display:grid;place-items:center;overflow:hidden;flex-shrink:0;position:relative;font-weight:800;font-size:15px;color:#38bdf8}
+.logo img{width:24px;height:24px;border-radius:6px;object-fit:contain;position:relative;z-index:2}
+.logo .fb{position:absolute;inset:0;display:grid;place-items:center;z-index:1}
+.s-info{flex:1;min-width:0}
+.s-name-row{display:flex;align-items:center;gap:6px}
+.s-name{font-size:13.5px;font-weight:700;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s-tag{font-size:9.5px;font-weight:700;color:#38bdf8;background:rgba(56,189,248,.12);padding:2px 6px;border-radius:6px;flex-shrink:0}
+.s-desc{font-size:11.5px;color:#8b93ab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.s-dom{font-size:10px;color:#5a647d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.s-acts{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.mini-btn{width:32px;height:32px;border-radius:9px;border:1px solid transparent;background:transparent;color:#64748b;display:grid;place-items:center;cursor:pointer}
+.mini-btn:active{background:#1e2436}
+.mini-btn.fav-on{color:#f5c84c}
+
+/* Custom Add Box */
+.add-card{background:#131620;border:1px solid #252c40;border-radius:16px;padding:12px;margin-bottom:14px}
+.add-card h4{margin:0 0 9px;font-size:12.5px;color:#e2e8f0;font-weight:700}
+.add-row{display:flex;gap:8px;margin-bottom:8px}
+.add-inp{flex:1;min-width:0;background:#191d2b;border:1px solid #2b3248;border-radius:11px;padding:9px 11px;color:#fff;font-size:12.5px;outline:0}
+.add-inp:focus{border-color:#38bdf8}
+.add-btn{border:0;border-radius:11px;background:#38bdf8;color:#05101a;font-weight:800;font-size:12.5px;padding:9px 14px;cursor:pointer;white-space:nowrap}
+
+/* Quick Hub Grid */
+.hub-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.hub-tile{background:#131620;border:1px solid #22283a;border-radius:16px;padding:13px 12px;display:flex;flex-direction:column;gap:8px;cursor:pointer}
+.hub-tile:active{background:#1a2030;border-color:#38bdf8}
+.hub-top{display:flex;align-items:center;justify-content:space-between}
+.hub-ico{width:34px;height:34px;border-radius:10px;background:#1b2030;display:grid;place-items:center;color:#38bdf8}
+.hub-pill{font-size:10px;font-weight:800;padding:3px 8px;border-radius:99px;background:#1d2233;color:#94a3b8}
+.hub-pill.on{background:rgba(34,211,238,.18);color:#22d3ee}
+.hub-pill.danger{background:rgba(248,113,113,.16);color:#f87171}
+.hub-lbl{font-size:13px;font-weight:700;color:#f1f5f9}
+.hub-sub{font-size:11px;color:#7c859e;margin-top:-4px}
+
+/* Bottom Tab Bar */
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);background:#11141e;border-top:1px solid #1e2333;padding:6px 4px 8px;flex-shrink:0}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px;border-radius:11px;color:#7c859e;font-size:10px;font-weight:700;cursor:pointer;border:0;background:none}
+.tab.on{color:#38bdf8;background:rgba(56,189,248,.1)}
+.tab svg{width:19px;height:19px}
+
+.empty{text-align:center;color:#64748b;font-size:13px;padding:34px 16px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hdr">
+    <div class="hdr-ico">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+    </div>
+    <div class="hdr-txt">
+      <div class="hdr-title">Explore Web Hub</div>
+      <div class="hdr-sub" id="hdrSub">Loading A-Z ranked directory...</div>
+    </div>
+    <button class="icon-btn" onclick="closeHub()" aria-label="Close">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+
+  <div class="search-wrap" id="searchWrap">
+    <div class="search-box">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="qInput" type="text" placeholder="Search websites, domains, or A-Z categories...">
+      <button class="clr-btn" id="clrBtn" onclick="clearSearch()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="content" id="content"></div>
+
+  <div class="tabs">
+    <button class="tab on" data-t="websites" onclick="switchTab('websites')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <span>Websites</span>
+    </button>
+    <button class="tab" data-t="top" onclick="switchTab('top')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+      <span>Top Ranked</span>
+    </button>
+    <button class="tab" data-t="favorites" onclick="switchTab('favorites')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      <span>Favorites</span>
+    </button>
+    <button class="tab" data-t="tools" onclick="switchTab('tools')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <span>AI & Tools</span>
+    </button>
+    <button class="tab" data-t="hub" onclick="switchTab('hub')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Quick Hub</span>
+    </button>
+  </div>
+</div>
+
+<script>
+let DIR = { categories: [], top: [] };
+let FAVS = [];
+let STATE = { desktop: false, adblock: true, adCount: 0, forceDark: false, incognito: false, sniffCount: 0 };
+let activeTab = 'websites';
+let activeLetter = 'ALL';
+let activeCatId = '';
+let searchQuery = '';
+
+const STAR_OUTLINE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+const STAR_FILLED = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+const PIN_ICO = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function getDom(u) {
+  try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return String(u || '').replace(/^https?:\/\//, '').split('/')[0]; }
+}
+function isFav(u) { return FAVS.some(f => f.u === u); }
+
+function closeHub() {
+  if (window.DeshiExplore) DeshiExplore.close();
+}
+function openSite(u) {
+  if (window.DeshiExplore) DeshiExplore.openUrl(u);
+}
+function toggleFav(e, name, url, desc) {
+  e.stopPropagation();
+  const idx = FAVS.findIndex(f => f.u === url);
+  if (idx >= 0) FAVS.splice(idx, 1);
+  else FAVS.unshift({ n: name, u: url, d: desc || '' });
+  if (window.DeshiExplore) DeshiExplore.saveFavorites(JSON.stringify(FAVS));
+  render();
+}
+function pinSite(e, name, url) {
+  e.stopPropagation();
+  if (window.DeshiExplore) DeshiExplore.pinShortcut(name, url);
+}
+function addCustomSite() {
+  const nEl = document.getElementById('custName');
+  const uEl = document.getElementById('custUrl');
+  const n = (nEl.value || '').trim();
+  let u = (uEl.value || '').trim();
+  if (!n || !u) return;
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  FAVS.unshift({ n, u, d: 'Custom saved site' });
+  if (window.DeshiExplore) DeshiExplore.saveFavorites(JSON.stringify(FAVS));
+  nEl.value = ''; uEl.value = '';
+  render();
+}
+
+function makeCard(item, rankNum, catLabel) {
+  const dom = getDom(item.u);
+  const fav = isFav(item.u);
+  const rCls = rankNum === 1 ? 'r1' : rankNum === 2 ? 'r2' : rankNum === 3 ? 'r3' : '';
+  const initial = (item.n || dom || '?').charAt(0).toUpperCase();
+  const favUrl = 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(dom);
+  const card = document.createElement('div');
+  card.className = 'site-card';
+  card.onclick = () => openSite(item.u);
+  card.innerHTML =
+    '<div class="rank ' + rCls + '">#' + rankNum + '</div>' +
+    '<div class="logo"><span class="fb">' + esc(initial) + '</span><img loading="lazy" src="' + favUrl + '" onerror="this.style.display=\'none\'"></div>' +
+    '<div class="s-info">' +
+      '<div class="s-name-row"><div class="s-name">' + esc(item.n) + '</div>' + (catLabel ? '<span class="s-tag">' + esc(catLabel) + '</span>' : '') + '</div>' +
+      (item.d ? '<div class="s-desc">' + esc(item.d) + '</div>' : '') +
+      '<div class="s-dom">' + esc(dom) + '</div>' +
+    '</div>' +
+    '<div class="s-acts">' +
+      '<button class="mini-btn ' + (fav ? 'fav-on' : '') + '" title="Favorite">' + (fav ? STAR_FILLED : STAR_OUTLINE) + '</button>' +
+      '<button class="mini-btn" title="Pin to Start Page">' + PIN_ICO + '</button>' +
+    '</div>';
+  const btns = card.querySelectorAll('.mini-btn');
+  btns[0].onclick = (ev) => toggleFav(ev, item.n, item.u, item.d || '');
+  btns[1].onclick = (ev) => pinSite(ev, item.n, item.u);
+  return card;
+}
+
+function switchTab(t) {
+  activeTab = t;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  document.getElementById('searchWrap').style.display = (t === 'hub') ? 'none' : 'block';
+  render();
+}
+
+function clearSearch() {
+  searchQuery = '';
+  document.getElementById('qInput').value = '';
+  document.getElementById('clrBtn').classList.remove('show');
+  render();
+}
+
+function render() {
+  const c = document.getElementById('content');
+  c.innerHTML = '';
+  const q = searchQuery.trim().toLowerCase();
+
+  // Global live search across all categories if typing in Websites / Top / Tools
+  if (q && activeTab !== 'favorites' && activeTab !== 'hub') {
+    const hits = [];
+    DIR.categories.forEach(cat => {
+      const catMatch = cat.title.toLowerCase().includes(q);
+      cat.sites.forEach(s => {
+        if (catMatch || s.n.toLowerCase().includes(q) || s.u.toLowerCase().includes(q) || (s.d && s.d.toLowerCase().includes(q))) {
+          hits.push({ item: s, cat: cat.title });
+        }
+      });
+    });
+    const sr = document.createElement('div');
+    sr.className = 'sec-row';
+    sr.innerHTML = '<h3>Search Results</h3><span>' + hits.length + ' found</span>';
+    c.appendChild(sr);
+    if (!hits.length) {
+      c.innerHTML += '<div class="empty">No matching websites found for "' + esc(searchQuery) + '".</div>';
+      return;
+    }
+    const list = document.createElement('div');
+    list.className = 'site-list';
+    hits.slice(0, 120).forEach((h, idx) => list.appendChild(makeCard(h.item, idx + 1, h.cat)));
+    c.appendChild(list);
+    return;
+  }
+
+  if (activeTab === 'websites') {
+    // A-Z Strip
+    const letters = ['ALL'];
+    DIR.categories.forEach(cat => {
+      const g = (cat.group || cat.title.charAt(0)).toUpperCase();
+      if (!letters.includes(g)) letters.push(g);
+    });
+    const az = document.createElement('div');
+    az.className = 'az-strip';
+    letters.forEach(l => {
+      const b = document.createElement('button');
+      b.className = 'az-btn' + (activeLetter === l ? ' on' : '');
+      b.textContent = l === 'ALL' ? 'A–Z' : l;
+      b.onclick = () => {
+        activeLetter = l;
+        const filt = DIR.categories.filter(x => l === 'ALL' || x.group === l);
+        if (filt.length) activeCatId = filt[0].id;
+        render();
+      };
+      az.appendChild(b);
+    });
+    c.appendChild(az);
+
+    // Filtered Categories Strip
+    const cats = DIR.categories.filter(x => activeLetter === 'ALL' || x.group === activeLetter);
+    if (!cats.some(x => x.id === activeCatId) && cats.length) activeCatId = cats[0].id;
+
+    const cs = document.createElement('div');
+    cs.className = 'cat-strip';
+    cats.forEach(cat => {
+      const b = document.createElement('button');
+      b.className = 'cat-chip' + (cat.id === activeCatId ? ' on' : '');
+      b.innerHTML = '<span>' + esc(cat.title) + '</span><span class="cnt">' + cat.sites.length + '</span>';
+      b.onclick = () => { activeCatId = cat.id; render(); };
+      cs.appendChild(b);
+    });
+    c.appendChild(cs);
+
+    const curCat = cats.find(x => x.id === activeCatId) || cats[0];
+    if (curCat) {
+      const sr = document.createElement('div');
+      sr.className = 'sec-row';
+      sr.innerHTML = '<h3>' + esc(curCat.title) + '</h3><span>Ranked 1–' + curCat.sites.length + '</span>';
+      c.appendChild(sr);
+      const list = document.createElement('div');
+      list.className = 'site-list';
+      curCat.sites.forEach((s, i) => list.appendChild(makeCard(s, s.r || (i + 1), '')));
+      c.appendChild(list);
+    }
+  } else if (activeTab === 'top') {
+    const sr = document.createElement('div');
+    sr.className = 'sec-row';
+    sr.innerHTML = '<h3>Top Ranked Global & India</h3><span>Top ' + DIR.top.length + '</span>';
+    c.appendChild(sr);
+    const list = document.createElement('div');
+    list.className = 'site-list';
+    DIR.top.forEach((s, i) => list.appendChild(makeCard(s, s.r || (i + 1), s.c || '')));
+    c.appendChild(list);
+  } else if (activeTab === 'favorites') {
+    const box = document.createElement('div');
+    box.className = 'add-card';
+    box.innerHTML = '<h4>Add Custom Website</h4><div class="add-row"><input id="custName" class="add-inp" placeholder="Site name"></div><div class="add-row"><input id="custUrl" class="add-inp" placeholder="https://example.com"><button class="add-btn" onclick="addCustomSite()">Add</button></div>';
+    c.appendChild(box);
+    const filt = q ? FAVS.filter(f => f.n.toLowerCase().includes(q) || f.u.toLowerCase().includes(q)) : FAVS;
+    const sr = document.createElement('div');
+    sr.className = 'sec-row';
+    sr.innerHTML = '<h3>Saved Favorites</h3><span>' + filt.length + ' sites</span>';
+    c.appendChild(sr);
+    if (!filt.length) {
+      c.innerHTML += '<div class="empty">Tap the star icon on any website or add a custom URL above to build your personal list.</div>';
+    } else {
+      const list = document.createElement('div');
+      list.className = 'site-list';
+      filt.forEach((s, i) => list.appendChild(makeCard(s, i + 1, 'Saved')));
+      c.appendChild(list);
+    }
+  } else if (activeTab === 'tools') {
+    const toolIds = ['ai_chatbots', 'free_tools', 'photo_video_editing', 'coding_dev', 'design_creative'];
+    const sr = document.createElement('div');
+    sr.className = 'sec-row';
+    sr.innerHTML = '<h3>AI & Free Online Tools</h3><span>Curated</span>';
+    c.appendChild(sr);
+    const list = document.createElement('div');
+    list.className = 'site-list';
+    let rank = 1;
+    toolIds.forEach(tid => {
+      const cat = DIR.categories.find(x => x.id === tid);
+      if (cat) cat.sites.slice(0, 12).forEach(s => list.appendChild(makeCard(s, rank++, cat.title)));
+    });
+    c.appendChild(list);
+  } else if (activeTab === 'hub') {
+    const sr = document.createElement('div');
+    sr.className = 'sec-row';
+    sr.innerHTML = '<h3>Browser Quick Hub</h3><span>Controls & Tools</span>';
+    c.appendChild(sr);
+    const grid = document.createElement('div');
+    grid.className = 'hub-grid';
+    const actions = [
+      { id: 'extract', lbl: 'Extract Links', sub: STATE.sniffCount > 0 ? STATE.sniffCount + ' streams detected' : 'Scan current page', pill: 'LIVE', pCls: 'on', ico: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>' },
+      { id: 'desktop', lbl: 'Desktop Site', sub: 'Pinch-zoom enabled', pill: STATE.desktop ? 'ON' : 'OFF', pCls: STATE.desktop ? 'on' : '', ico: '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>' },
+      { id: 'adblock', lbl: 'Ad & Popup Block', sub: STATE.adCount + ' blocked', pill: STATE.adblock ? 'ON' : 'OFF', pCls: STATE.adblock ? 'on' : '', ico: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>' },
+      { id: 'darkweb', lbl: 'Force Dark Web', sub: 'Darken bright sites', pill: STATE.forceDark ? 'ON' : 'OFF', pCls: STATE.forceDark ? 'on' : '', ico: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>' },
+      { id: 'history', lbl: 'Browser History', sub: 'Recent visited pages', pill: 'VIEW', pCls: '', ico: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>' },
+      { id: 'bookmarks', lbl: 'Bookmarks', sub: 'Saved browser pages', pill: 'VIEW', pCls: '', ico: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>' },
+      { id: 'incognito', lbl: 'Incognito Mode', sub: 'No history saved', pill: STATE.incognito ? 'ON' : 'OFF', pCls: STATE.incognito ? 'on' : '', ico: '<path d="M3 11h18"/><path d="M5 11l2-6h10l2 6"/><circle cx="7.5" cy="17" r="2.5"/><circle cx="16.5" cy="17" r="2.5"/>' },
+      { id: 'clear', lbl: 'Clear All Data', sub: 'Wipe tabs & cookies', pill: 'WIPE', pCls: 'danger', ico: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>' },
+    ];
+    actions.forEach(a => {
+      const t = document.createElement('div');
+      t.className = 'hub-tile';
+      t.onclick = () => { if (window.DeshiExplore) DeshiExplore.runAction(a.id); };
+      t.innerHTML =
+        '<div class="hub-top"><div class="hub-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + a.ico + '</svg></div><span class="hub-pill ' + a.pCls + '">' + a.pill + '</span></div>' +
+        '<div class="hub-lbl">' + a.lbl + '</div>' +
+        '<div class="hub-sub">' + a.sub + '</div>';
+      grid.appendChild(t);
+    });
+    c.appendChild(grid);
+  }
+}
+
+document.getElementById('qInput').addEventListener('input', e => {
+  searchQuery = e.target.value || '';
+  document.getElementById('clrBtn').classList.toggle('show', searchQuery.length > 0);
+  render();
+});
+
+window.__initExplore = function(dirRaw, favRaw, stateRaw) {
+  try {
+    DIR = typeof dirRaw === 'string' ? JSON.parse(dirRaw) : dirRaw;
+    FAVS = typeof favRaw === 'string' ? JSON.parse(favRaw) : (favRaw || []);
+    STATE = typeof stateRaw === 'string' ? JSON.parse(stateRaw) : (stateRaw || STATE);
+    const total = DIR.categories.reduce((acc, c) => acc + (c.sites ? c.sites.length : 0), 0);
+    document.getElementById('hdrSub').textContent = DIR.categories.length + ' A-Z Categories · ' + total + '+ Ranked Websites';
+    if (!activeCatId && DIR.categories.length) activeCatId = DIR.categories[0].id;
+    render();
+  } catch (e) {}
+};
+
+window.__openCategory = function(catId) {
+  activeTab = 'websites';
+  activeLetter = 'ALL';
+  if (catId) activeCatId = catId;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === 'websites'));
+  document.getElementById('searchWrap').style.display = 'block';
+  render();
+};
+
+window.__updateState = function(stateRaw) {
+  try {
+    STATE = typeof stateRaw === 'string' ? JSON.parse(stateRaw) : stateRaw;
+    if (activeTab === 'hub') render();
+  } catch (e) {}
+};
+</script>
+</body>
+</html>
